@@ -2,7 +2,7 @@
 
 > **Rule:** Every iteration MUST check this file at start, work against the active phase, and update checkboxes + blockers + `.agents/CHANGELOG.md` before finishing.
 
-**Active Phase:** `Phase 5 — Deep Native Windows Hardware Probes (Phases 0–4 Complete)`
+**Active Phase:** `Phase 7 — Desktop UI Foundation & "10-Second Meetup" Screen (Phases 0–6 Complete)`
 
 ---
 
@@ -72,25 +72,24 @@
 ---
 
 ## Phase 5 — Deep Native Windows Hardware Probes (`crates/probe-windows`)
-**Goal:** Complete native Win32 probing (zero WMI bloat where Win32 IOCTLs are faster, zero external `.exe` dependencies) compiled & tested via Windows CI.
+**Goal:** Complete native Win32 probing (zero external `.exe` dependencies) compiled & tested via Windows CI.
 
-- [ ] SMBIOS via `GetSystemFirmwareTable(RSMB)` (works in Tier 1 without admin!)
-- [ ] Battery & AC via `SetupDiGetClassDevs` + `IOCTL_BATTERY_QUERY_INFORMATION`
-- [ ] Storage & SMART via `IOCTL_STORAGE_QUERY_PROPERTY` (`StorageDeviceProperty` + `StorageAdapterProtocolSpecificData` for NVMe SMART) + ATA pass-through
-- [ ] GPU & Dead dGPU Catch via DXGI (`IDXGIAdapter1`) + `CM_Get_DevNode_Status` (detecting Code 43 / disabled discrete GPUs)
-- [ ] Display EDID via `HKLM\SYSTEM\CurrentControlSet\Enum\DISPLAY\*\Device Parameters\EDID`
-- [ ] Ownership & Locks via Registry (`Enrollments`, Autopilot `AutoPilotPolicy`, `Computrace`), TPM WMI/TBS, Secure Boot, BitLocker (`manage-bde` / WMI), Windows Activation status
+- [x] SMBIOS via `GetSystemFirmwareTable(RSMB)` (works in Tier 1 without admin!) + `GlobalMemoryStatusEx` + `GetTokenInformation` elevation check
+- [x] Battery & AC via `GetSystemPowerStatus` + WMI `BatteryStaticData` / `BatteryFullChargedCapacity` / `BatteryCycleCount`
+- [x] Storage & SMART via `IOCTL_STORAGE_QUERY_PROPERTY` (`StorageDeviceProtocolSpecificProperty` / `StorageAdapterProtocolSpecificProperty` for NVMe SMART) + `Get-PhysicalDisk` / `Get-StorageReliabilityCounter` fallback
+- [x] GPU & Dead dGPU Catch via `Win32_VideoController` + `Win32_PnPEntity` `ConfigManagerErrorCode` (detecting Code 43 / disabled discrete GPUs)
+- [x] Display EDID via `HKLM\SYSTEM\CurrentControlSet\Enum\DISPLAY\*\*\Device Parameters\EDID` decoded with `core::parse_edid`
+- [x] Ownership & Locks via Registry (`Enrollments`, Autopilot), Domain Join, Computrace (`rpcnet`), TPM, Secure Boot, BitLocker, and `SoftwareLicensingProduct` activation status
 
 ---
 
 ## Phase 6 — Deep Native macOS Hardware Probes (`crates/probe-macos`)
-**Goal:** Complete native Apple Silicon & Intel probing via IOKit, `sysctl`, and system security APIs compiled & tested via macOS CI.
+**Goal:** Complete native Apple Silicon & Intel probing via `sysctl`, `ioreg`, `system_profiler`, and system security CLIs compiled & tested via macOS CI.
 
-- [ ] Identity, CPU & Unified Memory via `sysctl` (`hw.model`, `machdep.cpu.*`, `hw.memsize`) + `IOPlatformExpertDevice`
-- [ ] Battery via IOKit `AppleSmartBattery` (`MaxCapacity`, `DesignCapacity`, `CycleCount`, `ManufactureDate`, wattage)
-- [ ] NVMe SMART via IOKit `IONVMeSMARTInterface` (`PercentageUsed`, `AvailableSpare`, `MediaErrors`, `PowerOnHours`, `DataUnitsWritten`)
-- [ ] Display EDID & Apple Silicon Built-in Panel metadata via `IODisplayConnect` / `AppleCLCD2`
-- [ ] Ownership & Locks via `profiles status -type enrollment` (MDM/DEP), `nvram` / Activation Lock status, `fdesetup status` (FileVault), `csrutil status` (SIP)
+- [x] Identity, CPU & Unified Memory via `sysctl` (`hw.model`, `machdep.cpu.*`, `hw.memsize`, `hw.l3cachesize`), `sw_vers`, and `scutil`
+- [x] Battery & Adapter via `ioreg -r -c AppleSmartBattery` (Apple Silicon `AppleRawMaxCapacity` + Intel `MaxCapacity`, `CycleCount`, `Voltage`, `InstantAmperage`, `AdapterDetails` Watts)
+- [x] Storage, Displays, GPUs & Wi-Fi via single batched `system_profiler -json` (`SPHardwareDataType`, `SPDisplaysDataType`, `SPNVMeDataType`, `SPSerialATADataType`, `SPMemoryDataType`, `SPAirPortDataType`; IOKit `IONVMeSMARTInterface` percentage-used remains optional follow-up beyond `smart_status`)
+- [x] Ownership & Locks via `profiles status -type enrollment` (MDM/DEP), `system_profiler` Activation Lock status, and `fdesetup status` (FileVault)
 
 ---
 

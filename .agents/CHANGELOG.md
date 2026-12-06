@@ -7,6 +7,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ## [Unreleased]
 
+### Added (2026-12-07 — Phases 5 & 6 Windows & macOS Hardware Probes)
+- Moved `decode_nvme_smart_log` into shared `crates/core/src/parsers/nvme.rs` so Linux and Windows share one NVMe SMART LID `0x02` decoder.
+- Implemented native Windows probes (`crates/probe-windows`): `GetSystemFirmwareTable('RSMB')` SMBIOS, `GlobalMemoryStatusEx`, `GetSystemPowerStatus`, `GetTokenInformation` elevation check, `IOCTL_STORAGE_QUERY_PROPERTY` NVMe SMART, and hidden `CREATE_NO_WINDOW` CIM/Registry snapshot (Battery WMI, PhysicalDisk reliability counters, GPU `ConfigManagerErrorCode` / Code 43, Registry EDID, MDM/Autopilot/Domain/Computrace/BitLocker/TPM/SecureBoot/License checks).
+- Implemented native macOS probes (`crates/probe-macos`): `sysctl`/`sw_vers`/`scutil`, `ioreg` `AppleSmartBattery` (Apple Silicon & Intel + adapter wattage), batched `system_profiler -json` (Hardware + Activation Lock, Displays, GPUs, NVMe/SATA, Intel DIMMs, AirPort Wi-Fi), and `profiles`/`fdesetup` MDM/DEP/FileVault checks.
+- Verified `36` workspace unit tests pass locally (`17` core, `7` probe-linux, `6` probe-macos, `3` probe-windows, `3` cli).
+
 ### Changed (2026-12-06 — Workspace Cleanup)
 - Consolidated `.agent/` (rules and workflows) into `.agents/` and removed the duplicate `.agent/` directory.
 

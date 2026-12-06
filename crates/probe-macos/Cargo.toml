@@ -10,3 +10,8 @@ description = "Native macOS hardware probes for GoodAsNew"
 [dependencies]
 goodasnew-core = { path = "../core" }
 chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"

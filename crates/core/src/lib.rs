@@ -10,6 +10,7 @@ pub mod verdict;
 pub use export::{export_html, export_markdown};
 
 pub use parsers::edid::{EdidError, ParsedEdid, parse_edid};
+pub use parsers::nvme::decode_nvme_smart_log;
 pub use parsers::smbios::{ParsedSmbios, parse_smbios_table};
 pub use privacy::{mask_mac, mask_serial, redact_report};
 pub use probe::{HardwareProbe, ProbeError};

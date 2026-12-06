@@ -1162,6 +1162,9 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "goodasnew-core",
+ "libc",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -1170,6 +1173,8 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "goodasnew-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
