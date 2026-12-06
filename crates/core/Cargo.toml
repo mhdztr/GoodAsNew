@@ -11,4 +11,3 @@ description = "OS-agnostic hardware schema, verdict scoring engine, and exporter
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-chrono.workspace = true

@@ -237,6 +237,7 @@ fn read_nvme_smart_ioctl(_ctrl_path: &str) -> std::io::Result<SmartHealth> {
 }
 
 /// Decodes a standard 512-byte NVMe SMART / Health Information Log Page (LID 0x02).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn decode_nvme_smart_log(buf: &[u8; 512]) -> SmartHealth {
     let critical_warning = buf[0];
     let temp_kelvin = u16::from_le_bytes([buf[1], buf[2]]);
@@ -272,6 +273,7 @@ pub fn decode_nvme_smart_log(buf: &[u8; 512]) -> SmartHealth {
     }
 }
 
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 fn read_u128_le(slice: &[u8]) -> u128 {
     let mut arr = [0u8; 16];
     arr.copy_from_slice(&slice[..16]);

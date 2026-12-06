@@ -12,6 +12,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 - Expanded companion CLI (`goodasnew`) in `crates/cli/src/main.rs` with `--concise`, `--full`, `--json`, `--fixture`, `--export <html|md|json>`, `-o/--output`, `--no-redact`, and `--elevate-hint` (release binary `666 KB` / `680,992 bytes`).
 - Implemented native Linux hardware probes in `crates/probe-linux` (`pci`, `dmi`, `power`, `storage`, `memory`, `cpu`, `gpu_display`, `network`, `security`), including peripheral battery filtering, `charge_full`×`voltage` mWh fallback, `pci.ids` lookup, DRM EDID panel parsing, `NVME_IOCTL_ADMIN_CMD` SMART log decoding, and Tier-1/Tier-2 locked metric reporting.
 - Live-tested on host Linux laptop (`ASUS TUF Gaming F15 FX506HC`, RTX 3050 + Intel UHD, `N156HRA-EA1` 144Hz panel, TPM 2.0, dual NVMe); all 29 workspace unit tests pass.
+- Fixed cross-platform clippy `dead_code` lints in `crates/probe-linux` on non-Linux targets and removed unused `chrono` dependency in `crates/core`.
 
 ### Added (2026-12-06 — Phases 1 & 2 Core Schema, Parsers, Fixtures & Verdict Engine)
 - Implemented full canonical `SystemReport` structs and enums in `crates/core/src/schema.rs` aligned 1:1 with `.agents/DATA_SCHEMA.md`.
