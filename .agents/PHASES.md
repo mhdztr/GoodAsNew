@@ -9,9 +9,9 @@
 ## Phase 0 — Repository, Skills, Governance & Compiling Skeleton
 **Goal:** Establish a rock-solid, MIT-licensed monorepo in `~/Projects/GoodAsNew` with all design/engineering skills, `.agents/` living documentation, GitHub CI/Release/Security automation, and a compiling Rust + CLI + Tauri v2 + Svelte 5 skeleton.
 
-- [x] Create project directory & copy all 46+ skills + workflows from `Nakhoda` into `.agents/skills/`, `.agent/`, `skills/`
+- [x] Create project directory & copy all 46+ skills + workflows from `Nakhoda` into `.agents/skills/`, `.agents/workflows/`, `skills/`
 - [x] Write core `.agents/*.md` specs (`AGENTS.md`, `PRD.md`, `SCORING.md`, `ARCHITECTURE.md`, `DATA_SCHEMA.md`, `DESIGN.md`, `PRIVACY.md`, `PHASES.md`, `CHANGELOG.md`)
-- [x] Create AI entry pointers (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, `.agent/rules/always-read-agents.md`)
+- [x] Create AI entry pointers (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, `.agents/rules/always-read-agents.md`)
 - [x] Create GitHub governance & automation (`.github/workflows/{ci,release,security}.yml`, issue/PR templates, `dependabot.yml`, `LICENSE`, `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.gitignore`)
 - [x] Scaffold Cargo workspace (`crates/core`, `crates/probe-{linux,windows,macos}`, `crates/cli`, `apps/desktop/src-tauri`) with `< 10 MB` release tuning
 - [x] Scaffold Tauri v2 + Svelte 5 + Tailwind v4 anti-slop shell (`apps/desktop`) with valid RGBA PNG icon

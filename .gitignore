@@ -9,10 +9,9 @@ apps/desktop/.svelte-kit/
 apps/desktop/src-tauri/target/
 *.tsbuildinfo
 
-# Local third-party agent skill packs (keep .agents/*.md tracked!)
+# Local third-party agent skill packs (keep .agents/*.md and .agents/rules/ tracked!)
 .agents/skills/
-.agent/skills/
-.agent/workflows/
+.agents/workflows/
 skills/
 skills-lock.json
 

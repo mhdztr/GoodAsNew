@@ -7,6 +7,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ## [Unreleased]
 
+### Changed (2026-12-06 — Workspace Cleanup)
+- Consolidated `.agent/` (rules and workflows) into `.agents/` and removed the duplicate `.agent/` directory.
+
 ### Added (2026-12-06 — Phases 3 & 4 CLI, Exporters & Native Linux Probes)
 - Implemented offline Markdown (`export_markdown`) and self-contained HTML (`export_html`, zero external requests, print stylesheet, HTML-escaped) exporters in `crates/core/src/export/`.
 - Expanded companion CLI (`goodasnew`) in `crates/cli/src/main.rs` with `--concise`, `--full`, `--json`, `--fixture`, `--export <html|md|json>`, `-o/--output`, `--no-redact`, and `--elevate-hint` (release binary `666 KB` / `680,992 bytes`).
