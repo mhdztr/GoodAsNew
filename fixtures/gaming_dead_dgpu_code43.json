@@ -1,0 +1,166 @@
+{
+  "schema_version": "0.1.0",
+  "collected_at": "2026-12-06T12:15:00Z",
+  "probe_meta": {
+    "os_name": "windows",
+    "os_version": "11 24H2",
+    "architecture": "x86_64",
+    "privilege_tier": "elevated",
+    "scan_duration_ms": 210,
+    "locked_metrics": [],
+    "redacted": true
+  },
+  "identity": {
+    "manufacturer": "ASUSTeK COMPUTER INC.",
+    "model": "ROG Zephyrus G15 GA503QR",
+    "sku": "GA503QR-211.ZG15",
+    "board_name": "GA503QR",
+    "serial_number": "••••-••••-K88P",
+    "bios_vendor": "American Megatrends International, LLC.",
+    "bios_version": "GA503QR.416",
+    "bios_date": "2023-08-11",
+    "hostname": "[Redacted Host]"
+  },
+  "battery": {
+    "present": true,
+    "manufacturer": "ASUSTeK",
+    "chemistry": "LiIon",
+    "manufacture_date": "2021-07-09",
+    "design_capacity_mwh": 90005,
+    "full_charge_capacity_mwh": 70200,
+    "health_percent": 78.0,
+    "cycle_count": 310,
+    "charge_percent": 55.0,
+    "status": "discharging",
+    "voltage_mv": 15400,
+    "power_draw_mw": -14500,
+    "is_replaceable": true
+  },
+  "adapter": {
+    "connected": false,
+    "wattage_w": null,
+    "expected_wattage_w": 200,
+    "usb_pd": false
+  },
+  "storage": [
+    {
+      "device_id": "\\\\.\\PhysicalDrive0",
+      "model": "SK hynix BC711 HFM001TD3JX013N",
+      "serial_number": "••••-••••-552E",
+      "firmware": "41001C20",
+      "capacity_bytes": 1024209543168,
+      "protocol": "nvme",
+      "is_removable": true,
+      "is_soldered": false,
+      "pcie_gen": 3,
+      "pcie_lanes_current": 2,
+      "pcie_lanes_max": 4,
+      "smart": {
+        "passed": true,
+        "remaining_life_percent": 85,
+        "percentage_used": 15,
+        "available_spare_percent": 100,
+        "power_on_hours": 3200,
+        "power_cycles": 940,
+        "unsafe_shutdowns": 28,
+        "total_bytes_written": 64000000000000,
+        "temperature_c": 46,
+        "critical_warning_flags": 0,
+        "media_errors": 0,
+        "reallocated_sectors": 0,
+        "pending_sectors": 0,
+        "raw_attributes": []
+      }
+    }
+  ],
+  "memory": {
+    "total_bytes": 17179869184,
+    "usable_bytes": 16500000000,
+    "speed_mts": 3200,
+    "memory_type": "DDR4",
+    "channel_mode": "Dual",
+    "total_slots": 2,
+    "occupied_slots": 2,
+    "free_slots": 0,
+    "is_soldered_only": false,
+    "max_capacity_bytes": 42949672960,
+    "slots": []
+  },
+  "expansion_slots": [],
+  "cpu": {
+    "model": "AMD Ryzen 9 5900HS",
+    "vendor": "AuthenticAMD",
+    "architecture": "x86_64",
+    "physical_cores": 8,
+    "logical_threads": 16,
+    "base_clock_mhz": 3000,
+    "boost_clock_mhz": 4600,
+    "l3_cache_kb": 16384,
+    "virtualization_supported": true
+  },
+  "thermals": {
+    "cpu_temp_c": 56.0,
+    "gpu_temp_c": null,
+    "fans": [{ "label": "CPU Fan", "rpm": 2200 }],
+    "thermal_throttling": false,
+    "power_throttling": false
+  },
+  "gpus": [
+    {
+      "name": "AMD Radeon Graphics",
+      "vendor": "AMD",
+      "kind": "integrated",
+      "vram_bytes": 536870912,
+      "driver_version": "31.0.21912.14",
+      "pcie_link": null,
+      "healthy": true,
+      "error_code": null,
+      "error_message": null
+    },
+    {
+      "name": "NVIDIA GeForce RTX 3070 Laptop GPU",
+      "vendor": "NVIDIA",
+      "kind": "discrete",
+      "vram_bytes": 8589934592,
+      "driver_version": "551.61",
+      "pcie_link": "PCIe 3.0 x8",
+      "healthy": false,
+      "error_code": 43,
+      "error_message": "Windows has stopped this device because it has reported problems. (Code 43)"
+    }
+  ],
+  "displays": [
+    {
+      "name": "\\\\.\\DISPLAY1",
+      "panel_model_id": "LQ156M1JW26",
+      "manufacturer_code": "SHP",
+      "resolution_px": [2560, 1440],
+      "refresh_hz": 165.0,
+      "diagonal_inches": 15.6,
+      "bit_depth": 8,
+      "hdr_supported": false,
+      "is_internal": true
+    }
+  ],
+  "network": {
+    "wifi_adapter": "MediaTek Wi-Fi 6 MT7921",
+    "wifi_standard": "Wi-Fi 6",
+    "wifi_socketed": true,
+    "bluetooth_version": "5.2",
+    "ethernet_adapter": "Realtek PCIe 2.5GbE",
+    "mac_addresses": ["XX:XX:XX:XX:7C:40"]
+  },
+  "security": {
+    "secure_boot": true,
+    "tpm_present": true,
+    "tpm_version": "2.0",
+    "disk_encryption_enabled": false,
+    "mdm_enrolled": false,
+    "autopilot_or_dep": false,
+    "activation_lock": false,
+    "computrace_active": false,
+    "bios_password_set": false,
+    "os_license_status": "oem_activated"
+  },
+  "physical_checklist": null
+}

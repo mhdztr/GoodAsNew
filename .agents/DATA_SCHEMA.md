@@ -47,20 +47,28 @@
 - `bios_vendor`: `Option<String>`
 - `bios_version`: `Option<String>`
 - `bios_date`: `Option<String>`
+- `hostname`: `Option<String>` *(redacted when `redacted = true`)*
 
-### `BatteryInfo`
-- `present`: `bool`
-- `manufacturer`: `Option<String>`
-- `chemistry`: `Option<String>`
-- `manufacture_date`: `Option<String>`
-- `design_capacity_mwh`: `Option<u32>`
-- `full_charge_capacity_mwh`: `Option<u32>`
-- `health_percent`: `Option<f32>`
-- `cycle_count`: `Option<u32>`
-- `charge_percent`: `Option<f32>`
-- `status`: `String` (`"charging" | "discharging" | "full" | "not_charging" | "unknown"`)
-- `voltage_mv`: `Option<u32>`
-- `power_draw_mw`: `Option<i32>`
+### `BatteryInfo` & `AdapterInfo`
+- `BatteryInfo`:
+  - `present`: `bool`
+  - `manufacturer`: `Option<String>`
+  - `chemistry`: `Option<String>`
+  - `manufacture_date`: `Option<String>`
+  - `design_capacity_mwh`: `Option<u32>`
+  - `full_charge_capacity_mwh`: `Option<u32>`
+  - `health_percent`: `Option<f32>`
+  - `cycle_count`: `Option<u32>`
+  - `charge_percent`: `Option<f32>`
+  - `status`: `String` (`"charging" | "discharging" | "full" | "not_charging" | "unknown"`)
+  - `voltage_mv`: `Option<u32>`
+  - `power_draw_mw`: `Option<i32>`
+  - `is_replaceable`: `Option<bool>`
+- `AdapterInfo`:
+  - `connected`: `bool`
+  - `wattage_w`: `Option<u16>`
+  - `expected_wattage_w`: `Option<u16>`
+  - `usb_pd`: `Option<bool>`
 
 ### `StorageDrive`
 - `device_id`: `String`
@@ -70,6 +78,7 @@
 - `capacity_bytes`: `u64`
 - `protocol`: `String` (`"nvme" | "sata" | "emmc" | "ufs" | "unknown"`)
 - `is_removable`: `Option<bool>`
+- `is_soldered`: `Option<bool>`
 - `pcie_gen`: `Option<u8>`
 - `pcie_lanes_current`: `Option<u8>`
 - `pcie_lanes_max`: `Option<u8>`
@@ -118,11 +127,13 @@
 - `CpuInfo`: `model`, `vendor`, `architecture`, `physical_cores`, `logical_threads`, `base_clock_mhz`, `boost_clock_mhz`, `l3_cache_kb`, `virtualization_supported`
 - `ThermalSnapshot`: `cpu_temp_c`, `gpu_temp_c`, `fans: Vec<FanReading>`, `thermal_throttling`, `power_throttling`
 
-### `GpuInfo`, `DisplayInfo`, `NetworkInfo`, `SecurityInfo`
+### `GpuInfo`, `DisplayInfo`, `NetworkInfo`, `SecurityInfo`, `ExpansionSlot`, `PhysicalChecklist`
 - `GpuInfo`: `name`, `vendor`, `kind` (`"integrated" | "discrete"`), `vram_bytes`, `driver_version`, `pcie_link`, `healthy`, `error_code`, `error_message`
 - `DisplayInfo`: `name`, `panel_model_id`, `manufacturer_code`, `resolution_px`, `refresh_hz`, `diagonal_inches`, `bit_depth`, `hdr_supported`, `is_internal`
 - `NetworkInfo`: `wifi_adapter`, `wifi_standard`, `wifi_socketed`, `bluetooth_version`, `ethernet_adapter`, `mac_addresses` *(redacted)*
 - `SecurityInfo`: `secure_boot`, `tpm_present`, `tpm_version`, `disk_encryption_enabled`, `mdm_enrolled`, `autopilot_or_dep`, `activation_lock`, `computrace_active`, `bios_password_set`, `os_license_status`
+- `ExpansionSlot`: `name`, `slot_type` (`"m2_nvme" | "sata_25" | "pcie" | "sodimm"`), `available`, `detail`
+- `PhysicalChecklist`: `dead_pixels_passed`, `keyboard_passed`, `audio_mic_passed`, `webcam_passed`, `ports_checked`, `notes`
 
 ---
 

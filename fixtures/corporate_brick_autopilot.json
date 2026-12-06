@@ -1,0 +1,155 @@
+{
+  "schema_version": "0.1.0",
+  "collected_at": "2026-12-06T12:10:00Z",
+  "probe_meta": {
+    "os_name": "windows",
+    "os_version": "11 23H2",
+    "architecture": "x86_64",
+    "privilege_tier": "standard",
+    "scan_duration_ms": 145,
+    "locked_metrics": [],
+    "redacted": true
+  },
+  "identity": {
+    "manufacturer": "HP",
+    "model": "HP EliteBook 840 G9",
+    "sku": "64V92UT#ABA",
+    "board_name": "896D",
+    "serial_number": "••••-••••-M19Q",
+    "bios_vendor": "HP",
+    "bios_version": "U70 Ver. 01.10.00",
+    "bios_date": "2024-07-19",
+    "hostname": "[Redacted Host]"
+  },
+  "battery": {
+    "present": true,
+    "manufacturer": "HP",
+    "chemistry": "LiP",
+    "manufacture_date": "2023-05-02",
+    "design_capacity_mwh": 51300,
+    "full_charge_capacity_mwh": 47800,
+    "health_percent": 93.2,
+    "cycle_count": 52,
+    "charge_percent": 91.0,
+    "status": "full",
+    "voltage_mv": 12450,
+    "power_draw_mw": 0,
+    "is_replaceable": true
+  },
+  "adapter": {
+    "connected": true,
+    "wattage_w": 65,
+    "expected_wattage_w": 65,
+    "usb_pd": true
+  },
+  "storage": [
+    {
+      "device_id": "\\\\.\\PhysicalDrive0",
+      "model": "Samsung MZVL2512HCJQ-00BH1",
+      "serial_number": "••••-••••-772A",
+      "firmware": "HPS2",
+      "capacity_bytes": 512110190592,
+      "protocol": "nvme",
+      "is_removable": true,
+      "is_soldered": false,
+      "pcie_gen": 4,
+      "pcie_lanes_current": 4,
+      "pcie_lanes_max": 4,
+      "smart": {
+        "passed": true,
+        "remaining_life_percent": 96,
+        "percentage_used": 4,
+        "available_spare_percent": 100,
+        "power_on_hours": 510,
+        "power_cycles": 190,
+        "unsafe_shutdowns": 3,
+        "total_bytes_written": 9200000000000,
+        "temperature_c": 36,
+        "critical_warning_flags": 0,
+        "media_errors": 0,
+        "reallocated_sectors": 0,
+        "pending_sectors": 0,
+        "raw_attributes": []
+      }
+    }
+  ],
+  "memory": {
+    "total_bytes": 17179869184,
+    "usable_bytes": 16890000000,
+    "speed_mts": 4800,
+    "memory_type": "DDR5",
+    "channel_mode": "Dual",
+    "total_slots": 2,
+    "occupied_slots": 2,
+    "free_slots": 0,
+    "is_soldered_only": false,
+    "max_capacity_bytes": 68719476736,
+    "slots": []
+  },
+  "expansion_slots": [],
+  "cpu": {
+    "model": "12th Gen Intel Core i5-1245U",
+    "vendor": "GenuineIntel",
+    "architecture": "x86_64",
+    "physical_cores": 10,
+    "logical_threads": 12,
+    "base_clock_mhz": 1600,
+    "boost_clock_mhz": 4400,
+    "l3_cache_kb": 12288,
+    "virtualization_supported": true
+  },
+  "thermals": {
+    "cpu_temp_c": 42.0,
+    "gpu_temp_c": null,
+    "fans": [{ "label": "System Fan", "rpm": 1800 }],
+    "thermal_throttling": false,
+    "power_throttling": false
+  },
+  "gpus": [
+    {
+      "name": "Intel Iris Xe Graphics",
+      "vendor": "Intel",
+      "kind": "integrated",
+      "vram_bytes": null,
+      "driver_version": "31.0.101.4952",
+      "pcie_link": null,
+      "healthy": true,
+      "error_code": null,
+      "error_message": null
+    }
+  ],
+  "displays": [
+    {
+      "name": "\\\\.\\DISPLAY1",
+      "panel_model_id": "LGD071B",
+      "manufacturer_code": "LGD",
+      "resolution_px": [1920, 1200],
+      "refresh_hz": 60.0,
+      "diagonal_inches": 14.0,
+      "bit_depth": 8,
+      "hdr_supported": false,
+      "is_internal": true
+    }
+  ],
+  "network": {
+    "wifi_adapter": "Intel Wi-Fi 6E AX211",
+    "wifi_standard": "Wi-Fi 6E",
+    "wifi_socketed": false,
+    "bluetooth_version": "5.3",
+    "ethernet_adapter": null,
+    "mac_addresses": ["XX:XX:XX:XX:11:CD"]
+  },
+  "security": {
+    "secure_boot": true,
+    "tpm_present": true,
+    "tpm_version": "2.0",
+    "disk_encryption_enabled": true,
+    "mdm_enrolled": true,
+    "autopilot_or_dep": true,
+    "activation_lock": false,
+    "computrace_active": false,
+    "bios_password_set": true,
+    "os_license_status": "enterprise_volume"
+  },
+  "physical_checklist": null
+}

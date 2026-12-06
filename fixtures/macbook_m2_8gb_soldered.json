@@ -1,0 +1,155 @@
+{
+  "schema_version": "0.1.0",
+  "collected_at": "2026-12-06T12:20:00Z",
+  "probe_meta": {
+    "os_name": "macos",
+    "os_version": "15.2",
+    "architecture": "aarch64",
+    "privilege_tier": "standard",
+    "scan_duration_ms": 95,
+    "locked_metrics": [],
+    "redacted": true
+  },
+  "identity": {
+    "manufacturer": "Apple Inc.",
+    "model": "MacBook Air (M2, 2022) [Mac14,2]",
+    "sku": "MLXW3LL/A",
+    "board_name": "Mac14,2",
+    "serial_number": "••••-••••-Q9W2",
+    "bios_vendor": "Apple iBoot",
+    "bios_version": "11881.61.3",
+    "bios_date": null,
+    "hostname": "[Redacted Host]"
+  },
+  "battery": {
+    "present": true,
+    "manufacturer": "SMP",
+    "chemistry": "LiIon",
+    "manufacture_date": "2022-08-19",
+    "design_capacity_mwh": 52600,
+    "full_charge_capacity_mwh": 45760,
+    "health_percent": 87.0,
+    "cycle_count": 160,
+    "charge_percent": 74.0,
+    "status": "discharging",
+    "voltage_mv": 11850,
+    "power_draw_mw": -4100,
+    "is_replaceable": false
+  },
+  "adapter": {
+    "connected": false,
+    "wattage_w": null,
+    "expected_wattage_w": 35,
+    "usb_pd": true
+  },
+  "storage": [
+    {
+      "device_id": "disk0",
+      "model": "APPLE SSD AP0256Z",
+      "serial_number": "••••-••••-001F",
+      "firmware": "873.40.2",
+      "capacity_bytes": 251000193024,
+      "protocol": "nvme",
+      "is_removable": false,
+      "is_soldered": true,
+      "pcie_gen": null,
+      "pcie_lanes_current": null,
+      "pcie_lanes_max": null,
+      "smart": {
+        "passed": true,
+        "remaining_life_percent": 94,
+        "percentage_used": 6,
+        "available_spare_percent": 100,
+        "power_on_hours": 780,
+        "power_cycles": 240,
+        "unsafe_shutdowns": 2,
+        "total_bytes_written": 18500000000000,
+        "temperature_c": 34,
+        "critical_warning_flags": 0,
+        "media_errors": 0,
+        "reallocated_sectors": 0,
+        "pending_sectors": 0,
+        "raw_attributes": []
+      }
+    }
+  ],
+  "memory": {
+    "total_bytes": 8589934592,
+    "usable_bytes": 8589934592,
+    "speed_mts": 6400,
+    "memory_type": "LPDDR5",
+    "channel_mode": "Unified",
+    "total_slots": 0,
+    "occupied_slots": 0,
+    "free_slots": 0,
+    "is_soldered_only": true,
+    "max_capacity_bytes": 8589934592,
+    "slots": []
+  },
+  "expansion_slots": [],
+  "cpu": {
+    "model": "Apple M2",
+    "vendor": "Apple",
+    "architecture": "aarch64",
+    "physical_cores": 8,
+    "logical_threads": 8,
+    "base_clock_mhz": null,
+    "boost_clock_mhz": 3490,
+    "l3_cache_kb": null,
+    "virtualization_supported": true
+  },
+  "thermals": {
+    "cpu_temp_c": 39.0,
+    "gpu_temp_c": 38.0,
+    "fans": [],
+    "thermal_throttling": false,
+    "power_throttling": false
+  },
+  "gpus": [
+    {
+      "name": "Apple M2 8-core GPU",
+      "vendor": "Apple",
+      "kind": "integrated",
+      "vram_bytes": null,
+      "driver_version": "Metal 3",
+      "pcie_link": null,
+      "healthy": true,
+      "error_code": null,
+      "error_message": null
+    }
+  ],
+  "displays": [
+    {
+      "name": "Color LCD",
+      "panel_model_id": "Color LCD",
+      "manufacturer_code": "APP",
+      "resolution_px": [2560, 1664],
+      "refresh_hz": 60.0,
+      "diagonal_inches": 13.6,
+      "bit_depth": 10,
+      "hdr_supported": false,
+      "is_internal": true
+    }
+  ],
+  "network": {
+    "wifi_adapter": "Apple Wi-Fi 6",
+    "wifi_standard": "Wi-Fi 6",
+    "wifi_socketed": false,
+    "bluetooth_version": "5.3",
+    "ethernet_adapter": null,
+    "mac_addresses": ["XX:XX:XX:XX:2D:09"]
+  },
+  "security": {
+    "secure_boot": true,
+    "tpm_present": true,
+    "tpm_version": "Apple Secure Enclave",
+    "disk_encryption_enabled": true,
+    "mdm_enrolled": false,
+    "autopilot_or_dep": false,
+    "activation_lock": false,
+    "computrace_active": false,
+    "bios_password_set": false,
+    "os_license_status": "not_applicable"
+  },
+  "physical_checklist": null
+}

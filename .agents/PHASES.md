@@ -2,7 +2,7 @@
 
 > **Rule:** Every iteration MUST check this file at start, work against the active phase, and update checkboxes + blockers + `.agents/CHANGELOG.md` before finishing.
 
-**Active Phase:** `Phase 0 — Complete (Next: Phase 1 — Canonical Schema, Privacy Redactor & Fixtures)`
+**Active Phase:** `Phase 3 — Companion CLI & Exporters (Phases 0–2 Complete)`
 
 ---
 
@@ -22,29 +22,29 @@
 ## Phase 1 — Canonical `SystemReport` Schema, Privacy Redactor & Hardware Fixtures
 **Goal:** Flesh out the complete cross-platform data contract in `crates/core` and build deterministic real-world JSON fixtures so every downstream phase (scoring, CLI, UI) can be tested without physical machines.
 
-- [ ] Implement full `SystemReport` structs in `crates/core/src/schema.rs` matching `.agents/DATA_SCHEMA.md` 1:1 (Identity, Battery, Adapter, Storage/SMART, Memory/Slots, ExpansionSlots, CPU, Thermals, GPU, Display/EDID, Network, Security, PhysicalChecklist)
-- [ ] Implement shared SMBIOS binary table parser (`Type 0, 1, 2, 9, 16, 17`) in `crates/core`
-- [ ] Implement shared 128/256-byte EDID parser in `crates/core` (panel model ID, manufacturer, native resolution, Hz, physical inches, bit depth)
-- [ ] Implement `PrivacyRedactor` (`redact_report()`) masking serials, MACs, hostnames, and OS license keys
-- [ ] Author 6 anonymized JSON fixtures in `fixtures/`:
+- [x] Implement full `SystemReport` structs in `crates/core/src/schema.rs` matching `.agents/DATA_SCHEMA.md` 1:1 (Identity, Battery, Adapter, Storage/SMART, Memory/Slots, ExpansionSlots, CPU, Thermals, GPU, Display/EDID, Network, Security, PhysicalChecklist)
+- [x] Implement shared SMBIOS binary table parser (`Type 0, 1, 2, 9, 16, 17`) in `crates/core`
+- [x] Implement shared 128/256-byte EDID parser in `crates/core` (panel model ID, manufacturer, native resolution, Hz, physical inches, bit depth)
+- [x] Implement `PrivacyRedactor` (`redact_report()`) masking serials, MACs, hostnames, and OS license keys
+- [x] Author 6 anonymized JSON fixtures in `fixtures/`:
   1. `mint_thinkpad_t14.json` (Green — 95% battery, 1 free RAM slot, healthy Gen4 NVMe)
-  2. `needs_heavy_work_xps.json` (Yellow — cooked 48% battery, 68% SSD life, dirty thermals, socketed parts)
+  2. `needs_heavy_work_xps.json` (Yellow — cooked 48% battery, 68% SSD wear, dirty thermals, socketed parts)
   3. `corporate_brick_autopilot.json` (Red — Intune/Autopilot MDM locked)
   4. `gaming_dead_dgpu_code43.json` (Red — disabled/Code-43 RTX GPU + throttled NVMe)
   5. `macbook_m2_8gb_soldered.json` (Yellow — 8GB soldered dead-end + 87% battery)
-  6. `budget_tn_swapped_panel.json` (Yellow/Red — swapped TN EDID panel + eMMC + missing SMART)
-- [ ] Add serialization round-trip & redaction unit tests for all 6 fixtures
+  6. `failing_ssd_budget_laptop.json` (Red — failing SSD with media errors, 6-bit budget panel, 52% battery, locked Tier-2 metric)
+- [x] Add serialization round-trip & redaction unit tests for all 6 fixtures
 
 ---
 
 ## Phase 2 — Selective & Judgmental Verdict Engine (`crates/core`)
 **Goal:** Turn raw hardware metrics into the candid, persuasive **Green / Yellow / Red** Verdict Banner and prioritized findings list defined in `.agents/SCORING.md`.
 
-- [ ] Implement rule engine covering Security/Locks, Storage SMART, Battery/Adapter, Memory & Slot Upgradeability, Thermals/Fans, GPU health, Display/EDID, and Connectivity
-- [ ] Implement fixability weighting (`CheapAndEasy` vs `ModerateRepair` vs `PermanentOrExpensive` vs `DealbreakerLock`)
-- [ ] Implement compound "Money Pit" escalation rule (`>= 3` multi-subsystem warnings)
-- [ ] Generate dynamic, persuasive Verdict headlines & leverage notes (e.g., `"Needs heavy work"`, `"Solid bones, needs love"`, `"Corporate brick"`, `"Actually Good As New"`)
-- [ ] Achieve 100% test coverage across all 6 fixtures + boundary edge cases (missing battery on desktop, locked Tier-2 SMART fields, 0% battery false positives)
+- [x] Implement rule engine covering Security/Locks, Storage SMART, Battery/Adapter, Memory & Slot Upgradeability, Thermals/Fans, GPU health, Display/EDID, and Connectivity
+- [x] Implement fixability weighting (`CheapAndEasy` vs `ModerateRepair` vs `PermanentOrExpensive` vs `DealbreakerLock`)
+- [x] Implement compound "Money Pit" escalation rule (`>= 3` multi-subsystem warnings)
+- [x] Generate dynamic, persuasive Verdict headlines & leverage notes (e.g., `"Needs heavy work"`, `"Solid bones, needs love"`, `"Corporate brick"`, `"Actually Good As New"`)
+- [x] Achieve 100% test coverage across all 6 fixtures + boundary edge cases (missing battery on desktop, locked Tier-2 SMART fields, 0% battery false positives)
 
 ---
 

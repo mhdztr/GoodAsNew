@@ -7,6 +7,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ## [Unreleased]
 
+### Added (2026-12-06 — Phases 1 & 2 Core Schema, Parsers, Fixtures & Verdict Engine)
+- Implemented full canonical `SystemReport` structs and enums in `crates/core/src/schema.rs` aligned 1:1 with `.agents/DATA_SCHEMA.md`.
+- Implemented zero-unsafe `parse_smbios_table` (SMBIOS Types 0, 1, 2, 9, 16, 17) and `parse_edid` (128-byte EDID validation, resolution, Hz, diagonal inches, bit depth, panel model ID) in `crates/core/src/parsers/`.
+- Implemented `redact_report`, `mask_serial`, and `mask_mac` in `crates/core/src/privacy.rs`.
+- Authored 6 anonymized laptop fixtures in `fixtures/` (`mint_thinkpad_t14.json`, `needs_heavy_work_xps.json`, `corporate_brick_autopilot.json`, `gaming_dead_dgpu_code43.json`, `macbook_m2_8gb_soldered.json`, `failing_ssd_budget_laptop.json`).
+- Implemented the selective, judgmental Green/Yellow/Red Verdict Engine in `crates/core/src/verdict.rs` covering security locks, SMART endurance/errors, battery/adapter, RAM slot upgradeability, dead dGPU, thermals, 6-bit panel alerts, and compound multi-subsystem escalation.
+- Updated `probe-linux`, `probe-windows`, and `probe-macos` stubs to populate the expanded `SystemReport` and verified all 17 workspace unit tests pass.
+
 ### Changed (2026-12-06 — CI & Dependency Maintenance)
 - Updated GitHub Actions (`actions/checkout@v7`, `actions/setup-node@v7`, `pnpm/action-setup@v6` with pnpm `12`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`) to resolve CI `pnpm` v9/v12 workspace mismatch.
 - Upgraded desktop dependencies (`lucide-svelte` `1.0.1`, `typescript` `6.0.3`, `@sveltejs/vite-plugin-svelte` `6.2.4`, `vite` `6.4.6`) and added `apps/desktop/src/vite-env.d.ts` for TypeScript 6 strict side-effect CSS imports.

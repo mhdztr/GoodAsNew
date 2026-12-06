@@ -1,0 +1,197 @@
+{
+  "schema_version": "0.1.0",
+  "collected_at": "2026-12-06T12:05:00Z",
+  "probe_meta": {
+    "os_name": "windows",
+    "os_version": "11 24H2",
+    "architecture": "x86_64",
+    "privilege_tier": "elevated",
+    "scan_duration_ms": 240,
+    "locked_metrics": [],
+    "redacted": true
+  },
+  "identity": {
+    "manufacturer": "Dell Inc.",
+    "model": "XPS 15 9520",
+    "sku": "0B19",
+    "board_name": "0YD3W1",
+    "serial_number": "••••-••••-7J2K",
+    "bios_vendor": "Dell Inc.",
+    "bios_version": "1.27.0",
+    "bios_date": "2024-11-02",
+    "hostname": "[Redacted Host]"
+  },
+  "battery": {
+    "present": true,
+    "manufacturer": "SMP",
+    "chemistry": "LiP",
+    "manufacture_date": "2022-04-18",
+    "design_capacity_mwh": 86000,
+    "full_charge_capacity_mwh": 41280,
+    "health_percent": 48.0,
+    "cycle_count": 740,
+    "charge_percent": 65.0,
+    "status": "charging",
+    "voltage_mv": 11400,
+    "power_draw_mw": 28000,
+    "is_replaceable": true
+  },
+  "adapter": {
+    "connected": true,
+    "wattage_w": 65,
+    "expected_wattage_w": 130,
+    "usb_pd": true
+  },
+  "storage": [
+    {
+      "device_id": "\\\\.\\PhysicalDrive0",
+      "model": "Micron 3400 NVMe 512GB",
+      "serial_number": "••••-••••-331B",
+      "firmware": "P4101000",
+      "capacity_bytes": 512110190592,
+      "protocol": "nvme",
+      "is_removable": true,
+      "is_soldered": false,
+      "pcie_gen": 4,
+      "pcie_lanes_current": 4,
+      "pcie_lanes_max": 4,
+      "smart": {
+        "passed": true,
+        "remaining_life_percent": 32,
+        "percentage_used": 68,
+        "available_spare_percent": 100,
+        "power_on_hours": 6820,
+        "power_cycles": 1410,
+        "unsafe_shutdowns": 42,
+        "total_bytes_written": 340000000000000,
+        "temperature_c": 51,
+        "critical_warning_flags": 0,
+        "media_errors": 0,
+        "reallocated_sectors": 0,
+        "pending_sectors": 0,
+        "raw_attributes": []
+      }
+    }
+  ],
+  "memory": {
+    "total_bytes": 17179869184,
+    "usable_bytes": 16900000000,
+    "speed_mts": 4800,
+    "memory_type": "DDR5",
+    "channel_mode": "Dual",
+    "total_slots": 2,
+    "occupied_slots": 2,
+    "free_slots": 0,
+    "is_soldered_only": false,
+    "max_capacity_bytes": 68719476736,
+    "slots": [
+      {
+        "locator": "DIMM A",
+        "populated": true,
+        "capacity_bytes": 8589934592,
+        "speed_mts": 4800,
+        "memory_type": "DDR5",
+        "form_factor": "SODIMM",
+        "manufacturer": "Samsung",
+        "part_number": "M425R1GB4BB0"
+      },
+      {
+        "locator": "DIMM B",
+        "populated": true,
+        "capacity_bytes": 8589934592,
+        "speed_mts": 4800,
+        "memory_type": "DDR5",
+        "form_factor": "SODIMM",
+        "manufacturer": "Samsung",
+        "part_number": "M425R1GB4BB0"
+      }
+    ]
+  },
+  "expansion_slots": [
+    {
+      "name": "M.2 SSD Slot 2",
+      "slot_type": "m2_nvme",
+      "available": true,
+      "detail": "Available"
+    }
+  ],
+  "cpu": {
+    "model": "12th Gen Intel Core i7-12700H",
+    "vendor": "GenuineIntel",
+    "architecture": "x86_64",
+    "physical_cores": 14,
+    "logical_threads": 20,
+    "base_clock_mhz": 2300,
+    "boost_clock_mhz": 4700,
+    "l3_cache_kb": 24576,
+    "virtualization_supported": true
+  },
+  "thermals": {
+    "cpu_temp_c": 72.0,
+    "gpu_temp_c": 61.0,
+    "fans": [
+      { "label": "Left Fan", "rpm": 2800 },
+      { "label": "Right Fan", "rpm": 2750 }
+    ],
+    "thermal_throttling": false,
+    "power_throttling": false
+  },
+  "gpus": [
+    {
+      "name": "Intel Iris Xe Graphics",
+      "vendor": "Intel",
+      "kind": "integrated",
+      "vram_bytes": null,
+      "driver_version": "31.0.101.5186",
+      "pcie_link": null,
+      "healthy": true,
+      "error_code": null,
+      "error_message": null
+    },
+    {
+      "name": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+      "vendor": "NVIDIA",
+      "kind": "discrete",
+      "vram_bytes": 4294967296,
+      "driver_version": "551.86",
+      "pcie_link": "PCIe 4.0 x8",
+      "healthy": true,
+      "error_code": null,
+      "error_message": null
+    }
+  ],
+  "displays": [
+    {
+      "name": "\\\\.\\DISPLAY1",
+      "panel_model_id": "SHP152C",
+      "manufacturer_code": "SHP",
+      "resolution_px": [1920, 1200],
+      "refresh_hz": 60.0,
+      "diagonal_inches": 15.6,
+      "bit_depth": 8,
+      "hdr_supported": false,
+      "is_internal": true
+    }
+  ],
+  "network": {
+    "wifi_adapter": "Intel Killer Wi-Fi 6 1650s",
+    "wifi_standard": "Wi-Fi 6",
+    "wifi_socketed": false,
+    "bluetooth_version": "5.2",
+    "ethernet_adapter": null,
+    "mac_addresses": ["XX:XX:XX:XX:8B:91"]
+  },
+  "security": {
+    "secure_boot": true,
+    "tpm_present": true,
+    "tpm_version": "2.0",
+    "disk_encryption_enabled": false,
+    "mdm_enrolled": false,
+    "autopilot_or_dep": false,
+    "activation_lock": false,
+    "computrace_active": false,
+    "bios_password_set": false,
+    "os_license_status": "retail_activated"
+  },
+  "physical_checklist": null
+}

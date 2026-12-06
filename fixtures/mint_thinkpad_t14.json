@@ -1,0 +1,183 @@
+{
+  "schema_version": "0.1.0",
+  "collected_at": "2026-12-06T12:00:00Z",
+  "probe_meta": {
+    "os_name": "linux",
+    "os_version": "6.12.1",
+    "architecture": "x86_64",
+    "privilege_tier": "elevated",
+    "scan_duration_ms": 184,
+    "locked_metrics": [],
+    "redacted": true
+  },
+  "identity": {
+    "manufacturer": "LENOVO",
+    "model": "ThinkPad T14 Gen 4",
+    "sku": "LENOVO_MT_21HD_BU_Think_FM_ThinkPad T14 Gen 4",
+    "board_name": "21HD001WUS",
+    "serial_number": "••••-••••-A4F2",
+    "bios_vendor": "LENOVO",
+    "bios_version": "N3QET44W (1.44)",
+    "bios_date": "2025-09-10",
+    "hostname": "[Redacted Host]"
+  },
+  "battery": {
+    "present": true,
+    "manufacturer": "LGC",
+    "chemistry": "LiP",
+    "manufacture_date": "2024-06-14",
+    "design_capacity_mwh": 52500,
+    "full_charge_capacity_mwh": 49920,
+    "health_percent": 95.1,
+    "cycle_count": 38,
+    "charge_percent": 82.0,
+    "status": "discharging",
+    "voltage_mv": 15420,
+    "power_draw_mw": -7200,
+    "is_replaceable": true
+  },
+  "adapter": {
+    "connected": false,
+    "wattage_w": null,
+    "expected_wattage_w": 65,
+    "usb_pd": true
+  },
+  "storage": [
+    {
+      "device_id": "/dev/nvme0n1",
+      "model": "SK hynix HFS512GEJ9X125N",
+      "serial_number": "••••-••••-901C",
+      "firmware": "51060C20",
+      "capacity_bytes": 512110190592,
+      "protocol": "nvme",
+      "is_removable": true,
+      "is_soldered": false,
+      "pcie_gen": 4,
+      "pcie_lanes_current": 4,
+      "pcie_lanes_max": 4,
+      "smart": {
+        "passed": true,
+        "remaining_life_percent": 98,
+        "percentage_used": 2,
+        "available_spare_percent": 100,
+        "power_on_hours": 412,
+        "power_cycles": 210,
+        "unsafe_shutdowns": 4,
+        "total_bytes_written": 12400000000000,
+        "temperature_c": 37,
+        "critical_warning_flags": 0,
+        "media_errors": 0,
+        "reallocated_sectors": 0,
+        "pending_sectors": 0,
+        "raw_attributes": []
+      }
+    }
+  ],
+  "memory": {
+    "total_bytes": 17179869184,
+    "usable_bytes": 16820000000,
+    "speed_mts": 5600,
+    "memory_type": "DDR5",
+    "channel_mode": "Single",
+    "total_slots": 2,
+    "occupied_slots": 1,
+    "free_slots": 1,
+    "is_soldered_only": false,
+    "max_capacity_bytes": 68719476736,
+    "slots": [
+      {
+        "locator": "DIMM 0",
+        "populated": true,
+        "capacity_bytes": 17179869184,
+        "speed_mts": 5600,
+        "memory_type": "DDR5",
+        "form_factor": "SODIMM",
+        "manufacturer": "SK Hynix",
+        "part_number": "HMCG78AGBSA095N"
+      },
+      {
+        "locator": "DIMM 1",
+        "populated": false,
+        "capacity_bytes": null,
+        "speed_mts": null,
+        "memory_type": null,
+        "form_factor": "SODIMM",
+        "manufacturer": null,
+        "part_number": null
+      }
+    ]
+  },
+  "expansion_slots": [
+    {
+      "name": "M.2 WWAN / Secondary SSD",
+      "slot_type": "m2_nvme",
+      "available": true,
+      "detail": "Available"
+    }
+  ],
+  "cpu": {
+    "model": "13th Gen Intel Core i7-1365U",
+    "vendor": "GenuineIntel",
+    "architecture": "x86_64",
+    "physical_cores": 10,
+    "logical_threads": 12,
+    "base_clock_mhz": 1800,
+    "boost_clock_mhz": 5200,
+    "l3_cache_kb": 12288,
+    "virtualization_supported": true
+  },
+  "thermals": {
+    "cpu_temp_c": 44.0,
+    "gpu_temp_c": null,
+    "fans": [{ "label": "CPU Fan", "rpm": 1950 }],
+    "thermal_throttling": false,
+    "power_throttling": false
+  },
+  "gpus": [
+    {
+      "name": "Intel Iris Xe Graphics",
+      "vendor": "Intel",
+      "kind": "integrated",
+      "vram_bytes": null,
+      "driver_version": "i915",
+      "pcie_link": null,
+      "healthy": true,
+      "error_code": null,
+      "error_message": null
+    }
+  ],
+  "displays": [
+    {
+      "name": "eDP-1",
+      "panel_model_id": "B140HAN01.3",
+      "manufacturer_code": "AUO",
+      "resolution_px": [1920, 1080],
+      "refresh_hz": 60.0,
+      "diagonal_inches": 14.0,
+      "bit_depth": 8,
+      "hdr_supported": false,
+      "is_internal": true
+    }
+  ],
+  "network": {
+    "wifi_adapter": "Intel Wi-Fi 6E AX211",
+    "wifi_standard": "Wi-Fi 6E",
+    "wifi_socketed": false,
+    "bluetooth_version": "5.3",
+    "ethernet_adapter": "Intel I219-LM",
+    "mac_addresses": ["XX:XX:XX:XX:4E:12"]
+  },
+  "security": {
+    "secure_boot": true,
+    "tpm_present": true,
+    "tpm_version": "2.0",
+    "disk_encryption_enabled": true,
+    "mdm_enrolled": false,
+    "autopilot_or_dep": false,
+    "activation_lock": false,
+    "computrace_active": false,
+    "bios_password_set": false,
+    "os_license_status": "not_applicable"
+  },
+  "physical_checklist": null
+}

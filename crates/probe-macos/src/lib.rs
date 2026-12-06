@@ -34,9 +34,22 @@ impl HardwareProbe for MacosProbe {
                 architecture: std::env::consts::ARCH.to_string(),
                 privilege_tier: self.current_privilege(),
                 scan_duration_ms: 0,
+                locked_metrics: Vec::new(),
                 redacted: true,
             },
             identity: IdentityInfo::default(),
+            battery: None,
+            adapter: None,
+            storage: Vec::new(),
+            memory: Default::default(),
+            expansion_slots: Vec::new(),
+            cpu: Default::default(),
+            thermals: Default::default(),
+            gpus: Vec::new(),
+            displays: Vec::new(),
+            network: Default::default(),
+            security: Default::default(),
+            physical_checklist: None,
         })
     }
 }

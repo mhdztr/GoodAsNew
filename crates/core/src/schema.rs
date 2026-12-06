@@ -18,7 +18,7 @@ pub enum VerdictZone {
 }
 
 /// Severity of an individual inspection finding.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FindingSeverity {
     Positive,
@@ -38,6 +38,14 @@ pub enum Fixability {
     DealbreakerLock,
 }
 
+/// A hardware metric that could not be collected at the current privilege tier.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LockedMetric {
+    pub field_path: String,
+    pub reason: String,
+    pub requires_elevation: bool,
+}
+
 /// Metadata describing how a `SystemReport` was collected.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProbeMeta {
@@ -46,10 +54,12 @@ pub struct ProbeMeta {
     pub architecture: String,
     pub privilege_tier: PrivilegeTier,
     pub scan_duration_ms: u64,
+    #[serde(default)]
+    pub locked_metrics: Vec<LockedMetric>,
     pub redacted: bool,
 }
 
-/// Basic chassis and firmware identity block.
+/// Chassis and firmware identity block.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct IdentityInfo {
     pub manufacturer: Option<String>,
@@ -60,15 +70,260 @@ pub struct IdentityInfo {
     pub bios_vendor: Option<String>,
     pub bios_version: Option<String>,
     pub bios_date: Option<String>,
+    #[serde(default)]
+    pub hostname: Option<String>,
 }
 
-/// Root hardware inspection payload (expanded in Phase 1 per `.agents/DATA_SCHEMA.md`).
+/// Primary battery health and electrical telemetry.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct BatteryInfo {
+    pub present: bool,
+    pub manufacturer: Option<String>,
+    pub chemistry: Option<String>,
+    pub manufacture_date: Option<String>,
+    pub design_capacity_mwh: Option<u32>,
+    pub full_charge_capacity_mwh: Option<u32>,
+    pub health_percent: Option<f32>,
+    pub cycle_count: Option<u32>,
+    pub charge_percent: Option<f32>,
+    #[serde(default = "default_unknown_status")]
+    pub status: String,
+    pub voltage_mv: Option<u32>,
+    pub power_draw_mw: Option<i32>,
+    #[serde(default)]
+    pub is_replaceable: Option<bool>,
+}
+
+fn default_unknown_status() -> String {
+    "unknown".to_string()
+}
+
+/// External AC or USB-PD power adapter status.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct AdapterInfo {
+    pub connected: bool,
+    pub wattage_w: Option<u16>,
+    pub expected_wattage_w: Option<u16>,
+    pub usb_pd: Option<bool>,
+}
+
+/// Single raw SMART attribute entry.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RawSmartAttr {
+    pub id: u8,
+    pub name: String,
+    pub raw_value: u64,
+    pub normalized: Option<u8>,
+    pub threshold: Option<u8>,
+}
+
+/// Standardized NVMe/SATA/eMMC SMART health telemetry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct SmartHealth {
+    pub passed: Option<bool>,
+    pub remaining_life_percent: Option<u8>,
+    pub percentage_used: Option<u8>,
+    pub available_spare_percent: Option<u8>,
+    pub power_on_hours: Option<u64>,
+    pub power_cycles: Option<u64>,
+    pub unsafe_shutdowns: Option<u64>,
+    pub total_bytes_written: Option<u64>,
+    pub temperature_c: Option<i16>,
+    pub critical_warning_flags: Option<u8>,
+    pub media_errors: Option<u64>,
+    pub reallocated_sectors: Option<u64>,
+    pub pending_sectors: Option<u64>,
+    #[serde(default)]
+    pub raw_attributes: Vec<RawSmartAttr>,
+}
+
+/// Physical internal storage drive and link metadata.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StorageDrive {
+    pub device_id: String,
+    pub model: String,
+    pub serial_number: Option<String>,
+    pub firmware: Option<String>,
+    pub capacity_bytes: u64,
+    pub protocol: String,
+    pub is_removable: Option<bool>,
+    #[serde(default)]
+    pub is_soldered: Option<bool>,
+    pub pcie_gen: Option<u8>,
+    pub pcie_lanes_current: Option<u8>,
+    pub pcie_lanes_max: Option<u8>,
+    pub smart: Option<SmartHealth>,
+}
+
+/// Individual physical or soldered memory slot entry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemorySlot {
+    pub locator: String,
+    pub populated: bool,
+    pub capacity_bytes: Option<u64>,
+    pub speed_mts: Option<u32>,
+    pub memory_type: Option<String>,
+    pub form_factor: Option<String>,
+    pub manufacturer: Option<String>,
+    pub part_number: Option<String>,
+}
+
+/// Aggregate memory configuration and upgradeability map.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct MemoryInfo {
+    pub total_bytes: u64,
+    pub usable_bytes: Option<u64>,
+    pub speed_mts: Option<u32>,
+    pub memory_type: Option<String>,
+    pub channel_mode: Option<String>,
+    pub total_slots: Option<u8>,
+    pub occupied_slots: Option<u8>,
+    pub free_slots: Option<u8>,
+    pub is_soldered_only: Option<bool>,
+    pub max_capacity_bytes: Option<u64>,
+    #[serde(default)]
+    pub slots: Vec<MemorySlot>,
+}
+
+/// Internal expansion slot (M.2 NVMe, SATA bay, PCIe, SODIMM).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExpansionSlot {
+    pub name: String,
+    pub slot_type: String,
+    pub available: bool,
+    pub detail: Option<String>,
+}
+
+/// Processor identity, topology, clocks, and virtualization support.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct CpuInfo {
+    pub model: Option<String>,
+    pub vendor: Option<String>,
+    pub architecture: Option<String>,
+    pub physical_cores: Option<u16>,
+    pub logical_threads: Option<u16>,
+    pub base_clock_mhz: Option<u32>,
+    pub boost_clock_mhz: Option<u32>,
+    pub l3_cache_kb: Option<u32>,
+    pub virtualization_supported: Option<bool>,
+}
+
+/// Fan tachometer sensor reading.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FanReading {
+    pub label: String,
+    pub rpm: u32,
+}
+
+/// Thermal sensors and throttling flags snapshot.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ThermalSnapshot {
+    pub cpu_temp_c: Option<f32>,
+    pub gpu_temp_c: Option<f32>,
+    #[serde(default)]
+    pub fans: Vec<FanReading>,
+    pub thermal_throttling: Option<bool>,
+    pub power_throttling: Option<bool>,
+}
+
+/// Integrated or discrete graphics adapter status.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GpuInfo {
+    pub name: String,
+    pub vendor: Option<String>,
+    pub kind: String,
+    pub vram_bytes: Option<u64>,
+    pub driver_version: Option<String>,
+    pub pcie_link: Option<String>,
+    pub healthy: bool,
+    pub error_code: Option<u32>,
+    pub error_message: Option<String>,
+}
+
+/// Connected display panel metadata and EDID properties.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DisplayInfo {
+    pub name: String,
+    pub panel_model_id: Option<String>,
+    pub manufacturer_code: Option<String>,
+    pub resolution_px: Option<(u32, u32)>,
+    pub refresh_hz: Option<f32>,
+    pub diagonal_inches: Option<f32>,
+    pub bit_depth: Option<u8>,
+    pub hdr_supported: Option<bool>,
+    pub is_internal: bool,
+}
+
+/// Wireless, Bluetooth, and Ethernet hardware summary.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct NetworkInfo {
+    pub wifi_adapter: Option<String>,
+    pub wifi_standard: Option<String>,
+    pub wifi_socketed: Option<bool>,
+    pub bluetooth_version: Option<String>,
+    pub ethernet_adapter: Option<String>,
+    #[serde(default)]
+    pub mac_addresses: Vec<String>,
+}
+
+/// Ownership, MDM/corporate enrollment, lock, and firmware security flags.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct SecurityInfo {
+    pub secure_boot: Option<bool>,
+    pub tpm_present: Option<bool>,
+    pub tpm_version: Option<String>,
+    pub disk_encryption_enabled: Option<bool>,
+    pub mdm_enrolled: Option<bool>,
+    pub autopilot_or_dep: Option<bool>,
+    pub activation_lock: Option<bool>,
+    pub computrace_active: Option<bool>,
+    pub bios_password_set: Option<bool>,
+    pub os_license_status: Option<String>,
+}
+
+/// User-recorded results from interactive meetup hardware tests.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct PhysicalChecklist {
+    pub dead_pixels_passed: Option<bool>,
+    pub keyboard_passed: Option<bool>,
+    pub audio_mic_passed: Option<bool>,
+    pub webcam_passed: Option<bool>,
+    #[serde(default)]
+    pub ports_checked: Vec<String>,
+    pub notes: Option<String>,
+}
+
+/// Root hardware inspection payload matching `.agents/DATA_SCHEMA.md`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SystemReport {
     pub schema_version: String,
     pub collected_at: String,
     pub probe_meta: ProbeMeta,
     pub identity: IdentityInfo,
+    #[serde(default)]
+    pub battery: Option<BatteryInfo>,
+    #[serde(default)]
+    pub adapter: Option<AdapterInfo>,
+    #[serde(default)]
+    pub storage: Vec<StorageDrive>,
+    #[serde(default)]
+    pub memory: MemoryInfo,
+    #[serde(default)]
+    pub expansion_slots: Vec<ExpansionSlot>,
+    #[serde(default)]
+    pub cpu: CpuInfo,
+    #[serde(default)]
+    pub thermals: ThermalSnapshot,
+    #[serde(default)]
+    pub gpus: Vec<GpuInfo>,
+    #[serde(default)]
+    pub displays: Vec<DisplayInfo>,
+    #[serde(default)]
+    pub network: NetworkInfo,
+    #[serde(default)]
+    pub security: SecurityInfo,
+    #[serde(default)]
+    pub physical_checklist: Option<PhysicalChecklist>,
 }
 
 /// Single evaluated rule output from the Verdict Engine.
