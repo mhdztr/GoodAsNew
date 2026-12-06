@@ -14,6 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 - Authored 6 anonymized laptop fixtures in `fixtures/` (`mint_thinkpad_t14.json`, `needs_heavy_work_xps.json`, `corporate_brick_autopilot.json`, `gaming_dead_dgpu_code43.json`, `macbook_m2_8gb_soldered.json`, `failing_ssd_budget_laptop.json`).
 - Implemented the selective, judgmental Green/Yellow/Red Verdict Engine in `crates/core/src/verdict.rs` covering security locks, SMART endurance/errors, battery/adapter, RAM slot upgradeability, dead dGPU, thermals, 6-bit panel alerts, and compound multi-subsystem escalation.
 - Updated `probe-linux`, `probe-windows`, and `probe-macos` stubs to populate the expanded `SystemReport` and verified all 17 workspace unit tests pass.
+- Generated full desktop Tauri icon set (`32x32.png`, `64x64.png`, `128x128.png`, `128x128@2x.png`, `icon.ico`, `icon.icns`, `icon.png`) so Windows/macOS/Linux CI builds succeed.
 
 ### Changed (2026-12-06 — CI & Dependency Maintenance)
 - Updated GitHub Actions (`actions/checkout@v7`, `actions/setup-node@v7`, `pnpm/action-setup@v6` with pnpm `12`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`) to resolve CI `pnpm` v9/v12 workspace mismatch.
