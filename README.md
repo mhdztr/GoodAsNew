@@ -1,83 +1,150 @@
-# GoodAsNew
-
-**Is that second-hand laptop actually good as new?**
-
-GoodAsNew is a lightweight, zero-install, 100% offline hardware inspection app and companion CLI built for buying, selling, and trading used laptops on **Windows**, **macOS**, and **Linux**.
-
-Drop it onto a USB flash drive, run it at a meetup without touching an installer, and get a straight-talking **Green / Yellow / Red** verdict in under 5 seconds — plus every raw SMART, SMBIOS, EDID, slot availability, and corporate-lock detail when you want to dig deeper.
-
----
-
-## Why GoodAsNew
-
-- **Portable & tiny:** Built with Rust + Tauri v2 + Svelte 5 (targeting `< 10 MB` portable binaries, zero Electron bloat).
-- **Selective & judgmental Verdict Engine:** Separates cheap, fixable wear (*"Battery is cooked at 54%, knock \$60 off"*) from true dealbreakers (*"Intune/Autopilot corporate lock — walk away"*).
-- **Dual-Mode UI:**
-  - **Concise ("10-Second Meetup"):** Verdict banner, battery/SSD health, memory & expansion slot availability, and instant red flags.
-  - **Super Detailed ("Deep Dive"):** Searchable hardware tree with raw SMART attributes, EDID LCD panel IDs (catches cheap TN swaps), PCIe link widths, and BIOS/security flags.
-- **Privacy Shield ON by default:** Automatically masks serial numbers, MAC addresses, hostnames, and license keys before screenshots or exports.
-- **100% offline, zero telemetry:** No network calls, no analytics, no background services.
+<div align="center">
+  <img src="assets/emblem.svg" width="88" height="88" alt="GoodAsNew emblem" />
+  <h1>GoodAsNew</h1>
+  <p><strong>Is that second-hand laptop actually good as new?</strong></p>
+  <p>
+    A lightweight, zero-install, 100% offline hardware inspection app and companion CLI built for buying, selling, and trading used laptops on <strong>Windows</strong>, <strong>macOS</strong>, and <strong>Linux</strong>.
+  </p>
+  <p>
+    <a href="https://github.com/mhdztr/GoodAsNew/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mhdztr/GoodAsNew/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status" /></a>
+    <a href="https://github.com/mhdztr/GoodAsNew/actions/workflows/security.yml"><img src="https://img.shields.io/github/actions/workflow/status/mhdztr/GoodAsNew/security.yml?branch=main&style=flat-square&label=Security%20Audit" alt="Security Audit status" /></a>
+    <img src="https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux-27272A?style=flat-square" alt="Platforms: Windows, macOS, Linux" />
+    <img src="https://img.shields.io/badge/Network-100%25%20Offline-22C55E?style=flat-square" alt="100% Offline, Zero Telemetry" />
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3F3F46?style=flat-square" alt="MIT License" /></a>
+  </p>
+</div>
 
 ---
 
-## Workspace Structure
+Drop **GoodAsNew** onto a USB flash drive, run it directly on a seller's machine without installing anything, and get a straight-talking **Green / Yellow / Red** verdict in seconds. Open the concise meetup screen for an instant go/no-go decision, or switch to the deep-dive dossier for raw SMART endurance, SMBIOS RAM slot maps, EDID panel IDs, and corporate lock checks.
 
-```text
-GoodAsNew/
-├── .agents/              # Living specs, 10-phase roadmap, design tokens & changelog
-├── crates/
-│   ├── core/             # OS-agnostic schema, Verdict Engine, EDID/SMBIOS parsers, exporters
-│   ├── probe-linux/      # Linux native probes (sysfs, DMI/SMBIOS, EDID, NVMe/SATA ioctls)
-│   ├── probe-windows/    # Windows native probes (Win32 IOCTLs, DXGI, Registry EDID/MDM)
-│   ├── probe-macos/      # macOS native probes (IOKit, sysctl, DEP/Activation Lock)
-│   └── cli/              # Standalone companion CLI (`goodasnew`)
-├── apps/
-│   └── desktop/          # Tauri v2 + Svelte 5 + Tailwind v4 desktop app
-└── fixtures/             # Anonymized real-world laptop snapshots for testing
+## The Verdict System
+
+Existing tools either dump cryptic raw tables or flash scary alarms over harmless wear. **GoodAsNew** separates cheap, fixable maintenance from permanent hardware or ownership dealbreakers:
+
+| Zone | Example Verdicts | What It Means |
+| :--- | :--- | :--- |
+| **Green** | *Actually Good As New*, *Clean machine* | No dealbreakers found; healthy battery, clean ownership, and solid storage health. |
+| **Yellow** | *Solid bones, needs love*, *Negotiate hard*, *Needs heavy work* | Fixable wear or upgrade ceilings (e.g., worn replaceable battery, 8 GB soldered RAM, warm idle thermals) with clear negotiation leverage. |
+| **Red** | *Corporate brick*, *Hard pass*, *Parts laptop only*, *Walk away* | Reserved for real dealbreakers: MDM/Autopilot/DEP enrollment, Activation Lock, failing SSDs with media errors, dead discrete GPUs (`Code 43`), or stacked critical faults. |
+
+---
+
+## What GoodAsNew Checks
+
+| Subsystem | Inspected Telemetry & Dealbreakers |
+| :--- | :--- |
+| **Ownership & Locks** | Windows Intune/MDM, Autopilot, Domain Join, Computrace (`rpcnet`), BitLocker, TPM, Secure Boot, and OS license channel (`Retail`/`OEM`/`KMS`); macOS DEP/MDM, Activation Lock, and FileVault; Linux TPM 2.0, UEFI Secure Boot, and LUKS. |
+| **Battery & Charger** | Design vs. full-charge capacity health %, cycle count, voltage, live draw, AC/USB-PD wattage check, and automatic filtering of wireless peripherals (e.g., game controllers). |
+| **Storage & Free Bays** | NVMe, SATA, and eMMC health, remaining life %, TBW, power-on hours, unsafe shutdowns, media/bad sectors, PCIe Gen & lane width throttling, idle temps, and available M.2/SATA bays. |
+| **Memory & Upgradeability** | Exact slot-by-slot map: SODIMM vs. soldered (`Row of chips` / Apple Unified), occupied vs. free slots, DDR/LPDDR speed, dual-channel status, and maximum platform RAM. |
+| **GPU, CPU & Thermals** | Integrated & discrete GPU health (catches disabled or `Code 43` discrete GPUs), core/thread topology, caches, virtualization flags, idle temperatures, fan RPMs, and throttling state. |
+| **Display Authenticity (EDID)** | Exact LCD panel model ID (e.g., `B140HAN01.3`, `N156HRA-EA1`) to spot cheap TN panel swaps, native resolution, refresh rate (Hz), physical diagonal size, and color bit depth. |
+| **Connectivity & Firmware** | Physical Wi-Fi adapter & standard (`Wi-Fi 5`/`6`/`6E`/`7`), Ethernet adapter, and BIOS/UEFI vendor, version, and release date. |
+
+---
+
+## Privacy Shield & Zero-Wall Design
+
+- **100% Offline, Zero Telemetry:** Makes zero outbound network calls, phones home to nothing, and leaves no background services behind.
+- **Privacy Shield ON by Default:** Automatically masks chassis/board serial numbers, drive serials, MAC addresses, and hostnames across terminal output and exported reports (`--no-redact` opts out).
+- **No Admin Wall on Launch:** Opens immediately at standard user privileges. Metrics gated by OS permissions (such as raw Linux NVMe SMART ioctls or SMBIOS tables) are flagged transparently without blocking the rest of the scan.
+
+---
+
+## Companion CLI Usage
+
+```bash
+# Concise 10-second meetup verdict (Privacy Shield ON)
+goodasnew
+
+# Full hardware deep-dive breakdown
+goodasnew --full
+
+# Export self-contained offline HTML or Markdown dossier
+goodasnew --export html -o inspection.html
+goodasnew --export md -o listing-notes.md
+
+# Machine-readable JSON output
+goodasnew --json
+
+# Reveal full serial numbers and MAC addresses
+goodasnew --full --no-redact
+
+# Print OS-specific command for a Tier-2 elevated scan
+goodasnew --elevate-hint
 ```
 
 ---
 
-## Development Quickstart
+## Tech Stack
+
+<p>
+  <img src="https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust" />
+  <img src="https://img.shields.io/badge/Tauri_v2-24C8D8?style=flat-square&logo=tauri&logoColor=181A1D" alt="Tauri v2" />
+  <img src="https://img.shields.io/badge/Svelte_5-FF3E00?style=flat-square&logo=svelte&logoColor=white" alt="Svelte 5" />
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS_v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
+</p>
+
+| Layer | Technology | Role |
+| :--- | :--- | :--- |
+| **Core Engine** | Rust (`goodasnew-core`) | OS-agnostic `SystemReport` schema, zero-unsafe SMBIOS/EDID/NVMe binary parsers, Verdict Engine, Privacy Shield redactor, and HTML/Markdown exporters |
+| **OS Telemetry** | Native Rust Probes | Direct Linux `sysfs`/DMI/DRM/NVMe ioctls, Windows Win32 (`GetSystemFirmwareTable`, `IOCTL_STORAGE_QUERY_PROPERTY`, CIM/Registry), and macOS `sysctl`/`ioreg`/`system_profiler`/`profiles` |
+| **Companion CLI** | Rust (`goodasnew-cli`) | Standalone `~666 KB` release binary with ANSI terminal UI and report exports |
+| **Desktop App** | Tauri v2 + Svelte 5 + Tailwind CSS v4 + Lucide | Native OS WebView shell targeting `< 10 MB` portable binaries with zero Electron bloat |
+
+---
+
+## Repository Structure
+
+```text
+GoodAsNew/
+├── assets/                   # Vector emblem and brand assets
+├── crates/
+│   ├── core/                 # Schema, Verdict Engine, SMBIOS/EDID/NVMe parsers, exporters
+│   ├── probe-linux/          # Native Linux hardware probes
+│   ├── probe-windows/        # Native Windows hardware probes
+│   ├── probe-macos/          # Native macOS hardware probes
+│   └── cli/                  # Standalone companion CLI (`goodasnew`)
+├── apps/
+│   └── desktop/              # Tauri v2 + Svelte 5 + Tailwind CSS v4 desktop app
+└── fixtures/                 # Anonymized real-world laptop snapshots for automated testing
+```
+
+---
+
+## Building from Source
 
 ### Prerequisites
-- Rust stable toolchain (`rustc` / `cargo`)
-- Node.js 20+ & `pnpm`
-- Linux desktop builds require WebKitGTK & GTK3 dev headers (`libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `librsvg2-dev`).
 
-### Run Checks & Tests
+- **Rust** stable toolchain (`rustc` / `cargo`)
+- **Node.js 20+** and **pnpm**
+- **Linux desktop builds:** WebKitGTK and GTK3 development headers (`libwebkit2gtk-4.1-dev`, `libappindicator3-dev`, `librsvg2-dev`, `patchelf`)
+
+### Build & Test
+
 ```bash
-# Frontend check & build
+# Desktop UI typecheck and production bundle
 cd apps/desktop
 pnpm install
 pnpm check
 pnpm build
 
-# Rust workspace format, lint & tests
+# Workspace formatting, lint, and tests
 cd ../..
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 
-# Run companion CLI
-cargo run -p goodasnew-cli -- --version
+# Build size-optimized standalone CLI
+cargo build --release -p goodasnew-cli
 ```
 
 ---
 
-## Documentation & Roadmap
+## Contributing, Security & License
 
-- [Master Roadmap (Phases 0–10)](.agents/PHASES.md)
-- [Product Requirements](.agents/PRD.md)
-- [Verdict Scoring & Thresholds](.agents/SCORING.md)
-- [Technical Architecture](.agents/ARCHITECTURE.md)
-- [Canonical Data Schema](.agents/DATA_SCHEMA.md)
-- [Design System](.agents/DESIGN.md)
-- [Privacy Policy](.agents/PRIVACY.md)
-- [Contributing Guide](CONTRIBUTING.md)
-
----
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) before opening a pull request.
+- Report security or privacy issues privately via [SECURITY.md](SECURITY.md).
+- Licensed under the [MIT License](LICENSE).

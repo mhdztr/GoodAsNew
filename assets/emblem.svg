@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none" role="img" aria-label="GoodAsNew emblem">
+  <rect x="4" y="4" width="120" height="120" rx="24" fill="#181A1D" stroke="#2E323A" stroke-width="2" />
+  <!-- Caliper corner brackets -->
+  <path d="M28 44V28H44" stroke="#A1A1AA" stroke-width="4" stroke-linecap="square" />
+  <path d="M84 28H100V44" stroke="#A1A1AA" stroke-width="4" stroke-linecap="square" />
+  <path d="M100 84V100H84" stroke="#A1A1AA" stroke-width="4" stroke-linecap="square" />
+  <path d="M44 100H28V84" stroke="#A1A1AA" stroke-width="4" stroke-linecap="square" />
+  <!-- Inspection ring & verified check mark -->
+  <circle cx="64" cy="64" r="24" stroke="#22C55E" stroke-width="3" stroke-opacity="0.35" />
+  <path d="M51 64.5L60 73.5L78 55.5" stroke="#22C55E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

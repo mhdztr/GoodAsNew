@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ## [Unreleased]
 
+### Changed (2026-12-07 — README & Brand Polish)
+- Added flat geometric vector emblem (`assets/emblem.svg`) aligned with `.agents/DESIGN.md`.
+- Polished `README.md` with hero emblem, Shields.io CI/security/platform/offline badges, Verdict System overview, inspected hardware matrix, CLI examples, tech stack, and clean public-only repo structure (removed internal `.agents/` and roadmap/progress links), and documented the Public README rule in `.agents/AGENTS.md`.
+
 ### Added (2026-12-07 — Phases 5 & 6 Windows & macOS Hardware Probes)
 - Moved `decode_nvme_smart_log` into shared `crates/core/src/parsers/nvme.rs` so Linux and Windows share one NVMe SMART LID `0x02` decoder.
 - Implemented native Windows probes (`crates/probe-windows`): `GetSystemFirmwareTable('RSMB')` SMBIOS, `GlobalMemoryStatusEx`, `GetSystemPowerStatus`, `GetTokenInformation` elevation check, `IOCTL_STORAGE_QUERY_PROPERTY` NVMe SMART, and hidden `CREATE_NO_WINDOW` CIM/Registry snapshot (Battery WMI, PhysicalDisk reliability counters, GPU `ConfigManagerErrorCode` / Code 43, Registry EDID, MDM/Autopilot/Domain/Computrace/BitLocker/TPM/SecureBoot/License checks).
