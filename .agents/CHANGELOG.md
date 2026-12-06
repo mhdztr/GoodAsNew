@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ## [Unreleased]
 
+### Changed (2026-12-06 — CI & Dependency Maintenance)
+- Updated GitHub Actions (`actions/checkout@v7`, `actions/setup-node@v7`, `pnpm/action-setup@v6` with pnpm `12`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`) to resolve CI `pnpm` v9/v12 workspace mismatch.
+- Upgraded desktop dependencies (`lucide-svelte` `1.0.1`, `typescript` `6.0.3`, `@sveltejs/vite-plugin-svelte` `6.2.4`, `vite` `6.4.6`) and added `apps/desktop/src/vite-env.d.ts` for TypeScript 6 strict side-effect CSS imports.
+
 ### Added (2026-12-06 — Phase 0 Initialization)
 - Created `GoodAsNew` project workspace in `/home/pinefeast/Projects/GoodAsNew`.
 - Copied 46+ design, animation, and review skills from `Nakhoda` into `.agents/skills/`, `.agent/`, and `skills/`.
