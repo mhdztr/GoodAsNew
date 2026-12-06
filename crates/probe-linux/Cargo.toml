@@ -10,3 +10,6 @@ description = "Native Linux hardware probes for GoodAsNew"
 [dependencies]
 goodasnew-core = { path = "../core" }
 chrono.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"

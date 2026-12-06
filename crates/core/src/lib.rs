@@ -1,10 +1,13 @@
 //! OS-agnostic core schema, binary parsers, privacy redactor, probe traits, and verdict engine.
 
+pub mod export;
 pub mod parsers;
 pub mod privacy;
 pub mod probe;
 pub mod schema;
 pub mod verdict;
+
+pub use export::{export_html, export_markdown};
 
 pub use parsers::edid::{EdidError, ParsedEdid, parse_edid};
 pub use parsers::smbios::{ParsedSmbios, parse_smbios_table};

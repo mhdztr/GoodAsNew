@@ -1,0 +1,264 @@
+use std::fmt::Write;
+
+use crate::export::{format_gb, format_identity_title};
+use crate::schema::{FindingSeverity, SystemReport, Verdict, VerdictZone};
+
+/// Renders a clean Markdown inspection report ready for Marketplace, Reddit, or GitHub issues.
+pub fn export_markdown(report: &SystemReport, verdict: &Verdict) -> String {
+    let mut out = String::with_capacity(2048);
+    let title = format_identity_title(report);
+    let zone_label = match verdict.zone {
+        VerdictZone::Green => "GREEN",
+        VerdictZone::Yellow => "YELLOW",
+        VerdictZone::Red => "RED",
+    };
+    let privacy = if report.probe_meta.redacted {
+        "Privacy Shield ON (serials/MACs masked)"
+    } else {
+        "UNREDACTED (contains full serials/MACs)"
+    };
+
+    let _ = writeln!(out, "# GoodAsNew Inspection — {title}\n");
+    let _ = writeln!(
+        out,
+        "**Verdict [{zone_label}]: {}** (Score: {}/100)  ",
+        verdict.headline, verdict.score
+    );
+    let _ = writeln!(out, "{}\n", verdict.summary);
+    let _ = writeln!(
+        out,
+        "- **Scanned:** `{}` on `{}` (`{}`) | **Privilege:** `{:?}` | **Privacy:** {privacy}\n",
+        report.collected_at,
+        report.probe_meta.os_name,
+        report.probe_meta.architecture,
+        report.probe_meta.privilege_tier
+    );
+
+    let _ = writeln!(out, "## Quick Specs & Upgradeability\n");
+    let _ = writeln!(out, "| Subsystem | Summary |");
+    let _ = writeln!(out, "| :--- | :--- |");
+
+    let cpu_line = report
+        .cpu
+        .model
+        .as_deref()
+        .unwrap_or("Unknown CPU")
+        .to_string();
+    let cores_str = match (report.cpu.physical_cores, report.cpu.logical_threads) {
+        (Some(c), Some(t)) => format!(" ({c}C / {t}T)"),
+        _ => String::new(),
+    };
+    let _ = writeln!(out, "| **CPU** | {cpu_line}{cores_str} |");
+
+    let ram_str = format_ram_summary(report);
+    let _ = writeln!(out, "| **Memory** | {ram_str} |");
+
+    let bat_str = format_battery_summary(report);
+    let _ = writeln!(out, "| **Battery** | {bat_str} |");
+
+    let storage_str = format_storage_summary(report);
+    let _ = writeln!(out, "| **Storage** | {storage_str} |");
+
+    let gpu_str = if report.gpus.is_empty() {
+        "None detected".to_string()
+    } else {
+        report
+            .gpus
+            .iter()
+            .map(|g| {
+                if g.healthy {
+                    g.name.clone()
+                } else {
+                    format!("{} [FAULT]", g.name)
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let _ = writeln!(out, "| **GPU** | {gpu_str} |");
+
+    let disp_str = format_display_summary(report);
+    let _ = writeln!(out, "| **Display** | {disp_str} |");
+
+    let sec_str = format_security_summary(report);
+    let _ = writeln!(out, "| **Ownership & Security** | {sec_str} |\n");
+
+    let _ = writeln!(out, "## Verdict Findings\n");
+    if verdict.findings.is_empty() {
+        let _ = writeln!(out, "- No findings recorded.\n");
+    } else {
+        for f in &verdict.findings {
+            let sev = match f.severity {
+                FindingSeverity::Critical => "CRITICAL",
+                FindingSeverity::Warning => "WARNING",
+                FindingSeverity::Positive => "OK",
+                FindingSeverity::Info => "INFO",
+            };
+            let _ = writeln!(out, "- **[{sev}] {}** — {}", f.title, f.detail);
+            if let Some(note) = &f.leverage_note {
+                let _ = writeln!(out, "  - *Note:* {note}");
+            }
+        }
+        let _ = writeln!(out);
+    }
+
+    if !report.probe_meta.locked_metrics.is_empty() {
+        let _ = writeln!(out, "## Locked Metrics (Requires Elevation)\n");
+        for lm in &report.probe_meta.locked_metrics {
+            let _ = writeln!(out, "- `{}`: {}", lm.field_path, lm.reason);
+        }
+        let _ = writeln!(out);
+    }
+
+    out
+}
+
+fn format_ram_summary(report: &SystemReport) -> String {
+    let mem = &report.memory;
+    if mem.total_bytes == 0 {
+        return "Unknown".to_string();
+    }
+    let mut s = format_gb(mem.total_bytes);
+    if let Some(mtype) = &mem.memory_type {
+        let _ = write!(s, " {mtype}");
+    }
+    if let Some(speed) = mem.speed_mts {
+        let _ = write!(s, "-{speed}");
+    }
+    if let Some(ch) = &mem.channel_mode {
+        let _ = write!(s, " ({ch})");
+    }
+    if mem.is_soldered_only == Some(true) {
+        s.push_str(" — Soldered (0 free slots)");
+    } else if let (Some(occ), Some(tot)) = (mem.occupied_slots, mem.total_slots) {
+        let free = mem.free_slots.unwrap_or(tot.saturating_sub(occ));
+        let _ = write!(s, " — {occ}/{tot} slots used ({free} free)");
+    }
+    s
+}
+
+fn format_battery_summary(report: &SystemReport) -> String {
+    let Some(bat) = &report.battery else {
+        return "Not present (desktop / AC only)".to_string();
+    };
+    if !bat.present {
+        return "Missing / not detected".to_string();
+    }
+    let health = bat.health_percent.map_or_else(
+        || "Unknown health".to_string(),
+        |h| format!("{h:.1}% health"),
+    );
+    let cycles = bat
+        .cycle_count
+        .map_or_else(String::new, |c| format!(", {c} cycles"));
+    let cap = match (bat.full_charge_capacity_mwh, bat.design_capacity_mwh) {
+        (Some(full), Some(design)) => format!(" ({full}/{design} mWh)"),
+        _ => String::new(),
+    };
+    format!("{health}{cycles}{cap}")
+}
+
+fn format_storage_summary(report: &SystemReport) -> String {
+    if report.storage.is_empty() {
+        return "No internal drives detected".to_string();
+    }
+    let parts: Vec<String> = report
+        .storage
+        .iter()
+        .map(|d| {
+            let cap = format_gb(d.capacity_bytes);
+            let life = d
+                .smart
+                .as_ref()
+                .and_then(|s| s.remaining_life_percent)
+                .map_or_else(String::new, |l| format!(", {l}% life left"));
+            format!("{} ({cap} {}{life})", d.model, d.protocol.to_uppercase())
+        })
+        .collect();
+    let free_slots = report
+        .expansion_slots
+        .iter()
+        .filter(|s| s.available && matches!(s.slot_type.as_str(), "m2_nvme" | "sata_25"))
+        .count();
+    if free_slots > 0 {
+        format!("{} | {free_slots} free bay(s)", parts.join("; "))
+    } else {
+        parts.join("; ")
+    }
+}
+
+fn format_display_summary(report: &SystemReport) -> String {
+    if report.displays.is_empty() {
+        return "None detected".to_string();
+    }
+    report
+        .displays
+        .iter()
+        .map(|d| {
+            let res = d
+                .resolution_px
+                .map_or_else(String::new, |(w, h)| format!("{w}x{h}"));
+            let hz = d
+                .refresh_hz
+                .map_or_else(String::new, |r| format!(" @{r:.0}Hz"));
+            let panel = d
+                .panel_model_id
+                .as_deref()
+                .map_or_else(String::new, |p| format!(" [{p}]"));
+            format!(
+                "{}{res}{hz}{panel}",
+                if res.is_empty() { &d.name } else { "" }
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn format_security_summary(report: &SystemReport) -> String {
+    let sec = &report.security;
+    let mut flags = Vec::new();
+    if sec.mdm_enrolled == Some(true) || sec.autopilot_or_dep == Some(true) {
+        flags.push("MDM/Autopilot/DEP ENROLLED");
+    } else {
+        flags.push("No MDM/DEP");
+    }
+    if sec.activation_lock == Some(true) {
+        flags.push("Activation Lock ON");
+    }
+    if sec.tpm_present == Some(true) {
+        flags.push("TPM present");
+    }
+    if sec.secure_boot == Some(true) {
+        flags.push("Secure Boot ON");
+    }
+    flags.join(" · ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::verdict::evaluate_verdict;
+
+    fn load_fixture(name: &str) -> SystemReport {
+        let path = format!("{}/../../fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
+        let raw = std::fs::read_to_string(&path).expect("fixture should exist");
+        serde_json::from_str(&raw).expect("fixture should parse")
+    }
+
+    #[test]
+    fn exports_clean_markdown_for_mint_and_yellow_fixtures() {
+        let mint = load_fixture("mint_thinkpad_t14.json");
+        let mint_v = evaluate_verdict(&mint);
+        let md = export_markdown(&mint, &mint_v);
+        assert!(md.contains("ThinkPad T14 Gen 4"));
+        assert!(md.contains("Verdict [GREEN]: Actually Good As New"));
+        assert!(md.contains("Privacy Shield ON"));
+        assert!(md.contains("B140HAN01.3"));
+
+        let xps = load_fixture("needs_heavy_work_xps.json");
+        let xps_v = evaluate_verdict(&xps);
+        let xps_md = export_markdown(&xps, &xps_v);
+        assert!(xps_md.contains("Verdict [YELLOW]: Needs heavy work"));
+        assert!(xps_md.contains("Battery cooked at 48% health"));
+    }
+}

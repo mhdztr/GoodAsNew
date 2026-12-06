@@ -2,7 +2,7 @@
 
 > **Rule:** Every iteration MUST check this file at start, work against the active phase, and update checkboxes + blockers + `.agents/CHANGELOG.md` before finishing.
 
-**Active Phase:** `Phase 3 — Companion CLI & Exporters (Phases 0–2 Complete)`
+**Active Phase:** `Phase 5 — Deep Native Windows Hardware Probes (Phases 0–4 Complete)`
 
 ---
 
@@ -51,23 +51,23 @@
 ## Phase 3 — Companion CLI (`crates/cli`) & Text/HTML/JSON Exporters
 **Goal:** Ship a fast, scriptable terminal tool (`goodasnew`) for refurbishers and early Linux live testing before touching GUI polish.
 
-- [ ] Implement CLI flags: `--concise` (default), `--full`, `--json`, `--fixture <name>`, `--export <html|md|json>`, `--no-redact`, `--elevate-hint`
-- [ ] Build crisp ANSI-colored terminal Verdict + Health Cards + Deep Dive tables (respecting `NO_COLOR`)
-- [ ] Implement self-contained offline HTML & Markdown report exporters in `crates/core/src/export/`
-- [ ] Verify CLI release binary stays `< 4 MB`
+- [x] Implement CLI flags: `--concise` (default), `--full`, `--json`, `--fixture <name>`, `--export <html|md|json>`, `--no-redact`, `--elevate-hint`
+- [x] Build crisp ANSI-colored terminal Verdict + Health Cards + Deep Dive tables (respecting `NO_COLOR`)
+- [x] Implement self-contained offline HTML & Markdown report exporters in `crates/core/src/export/`
+- [x] Verify CLI release binary stays `< 4 MB` (`666 KB` / `680,992 bytes` on Linux x64)
 
 ---
 
 ## Phase 4 — Deep Native Linux Hardware Probes (`crates/probe-linux`)
 **Goal:** Achieve full, zero-external-dependency hardware inspection on Linux (live-tested on the host machine).
 
-- [ ] Identity & SMBIOS: `/sys/class/dmi/id/*` (Tier 1) + raw `/sys/firmware/dmi/tables/DMI` (Tier 2) fed to `core` SMBIOS parser
-- [ ] Battery & AC Adapter: `/sys/class/power_supply/BAT*` & `AC*` (energy_full_design, energy_full, cycle_count, voltage, power_now, status, wattage)
-- [ ] Storage & SMART: `/sys/block/*`, PCIe link speed/width from sysfs, direct `NVME_IOCTL_ADMIN_CMD` Smart Log + `SG_IO` ATA SMART pass-through (gracefully flagging Tier-2 elevation if `EACCES`)
-- [ ] Memory & Expansion Slots: `/proc/meminfo` (Tier 1) + SMBIOS Type 9/16/17 (Tier 2)
-- [ ] CPU & Thermals: `/proc/cpuinfo`, `lscpu`/sysfs topology, `/sys/class/hwmon/*` & `/sys/class/thermal/*` temps + fan RPM
-- [ ] GPU & Display EDID: `/sys/class/drm/card*` PCIe vendor/device/driver + `/sys/class/drm/*/edid` parsed via `core`
-- [ ] Network & Security: `iw`/sysfs Wi-Fi chipset + PCIe/CNVi slot check, `/sys/class/tpm/tpm0`, `/sys/firmware/efi/efivars/SecureBoot-*`, LUKS clues
+- [x] Identity & SMBIOS: `/sys/class/dmi/id/*` (Tier 1) + raw `/sys/firmware/dmi/tables/DMI` (Tier 2) fed to `core` SMBIOS parser
+- [x] Battery & AC Adapter: `/sys/class/power_supply/BAT*` & `AC*` (energy & charge/voltage fallback, cycle_count, status, peripheral battery filtering)
+- [x] Storage & SMART: `/sys/block/*`, PCIe link speed/width from sysfs, Tier-1 hwmon temps, direct `NVME_IOCTL_ADMIN_CMD` Smart Log (gracefully flagging Tier-2 elevation if `EACCES`; SATA `SG_IO` ATA pass-through deferred as optional follow-up)
+- [x] Memory & Expansion Slots: `/proc/meminfo` (Tier 1) + SMBIOS Type 9/16/17 (Tier 2)
+- [x] CPU & Thermals: `/proc/cpuinfo`, cpufreq clocks, `/sys/class/hwmon/*` temps + fan RPM
+- [x] GPU & Display EDID: `/sys/class/drm/card*` PCIe vendor/device/driver + `/sys/class/drm/*/edid` parsed via `core`
+- [x] Network & Security: physical `/sys/class/net/*` (`pci.ids` lookup, ignoring virtual bridges/veth), `/sys/class/tpm/tpm0`, `/sys/firmware/efi/efivars/SecureBoot-*`, LUKS `dm-*` check
 
 ---
 
