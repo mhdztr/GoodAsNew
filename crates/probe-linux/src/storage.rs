@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-use goodasnew_core::{LockedMetric, SmartHealth, StorageDrive, decode_nvme_smart_log};
+use goodasnew_core::{LockedMetric, SmartHealth, StorageDrive};
 
 pub fn probe_storage(locked: &mut Vec<LockedMetric>) -> Vec<StorageDrive> {
     let base = Path::new("/sys/block");
@@ -171,6 +171,8 @@ fn probe_nvme_smart(
 #[cfg(target_os = "linux")]
 fn read_nvme_smart_ioctl(ctrl_path: &str) -> std::io::Result<SmartHealth> {
     use std::os::unix::io::AsRawFd;
+
+    use goodasnew_core::decode_nvme_smart_log;
 
     #[repr(C)]
     struct NvmePassthruCmd {
