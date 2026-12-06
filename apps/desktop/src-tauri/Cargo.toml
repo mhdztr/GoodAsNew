@@ -1,0 +1,30 @@
+[package]
+name = "goodasnew-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Tauri v2 desktop app for GoodAsNew"
+
+[lib]
+name = "goodasnew_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde.workspace = true
+serde_json.workspace = true
+goodasnew-core = { path = "../../../crates/core" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+goodasnew-probe-linux = { path = "../../../crates/probe-linux" }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+goodasnew-probe-windows = { path = "../../../crates/probe-windows" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+goodasnew-probe-macos = { path = "../../../crates/probe-macos" }

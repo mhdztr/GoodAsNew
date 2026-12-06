@@ -1,0 +1,138 @@
+# PHASES.md — GoodAsNew Master Roadmap (Phases 0–10)
+
+> **Rule:** Every iteration MUST check this file at start, work against the active phase, and update checkboxes + blockers + `.agents/CHANGELOG.md` before finishing.
+
+**Active Phase:** `Phase 0 — Complete (Next: Phase 1 — Canonical Schema, Privacy Redactor & Fixtures)`
+
+---
+
+## Phase 0 — Repository, Skills, Governance & Compiling Skeleton
+**Goal:** Establish a rock-solid, MIT-licensed monorepo in `~/Projects/GoodAsNew` with all design/engineering skills, `.agents/` living documentation, GitHub CI/Release/Security automation, and a compiling Rust + CLI + Tauri v2 + Svelte 5 skeleton.
+
+- [x] Create project directory & copy all 46+ skills + workflows from `Nakhoda` into `.agents/skills/`, `.agent/`, `skills/`
+- [x] Write core `.agents/*.md` specs (`AGENTS.md`, `PRD.md`, `SCORING.md`, `ARCHITECTURE.md`, `DATA_SCHEMA.md`, `DESIGN.md`, `PRIVACY.md`, `PHASES.md`, `CHANGELOG.md`)
+- [x] Create AI entry pointers (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, `.agent/rules/always-read-agents.md`)
+- [x] Create GitHub governance & automation (`.github/workflows/{ci,release,security}.yml`, issue/PR templates, `dependabot.yml`, `LICENSE`, `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.gitignore`)
+- [x] Scaffold Cargo workspace (`crates/core`, `crates/probe-{linux,windows,macos}`, `crates/cli`, `apps/desktop/src-tauri`) with `< 10 MB` release tuning
+- [x] Scaffold Tauri v2 + Svelte 5 + Tailwind v4 anti-slop shell (`apps/desktop`) with valid RGBA PNG icon
+- [x] Initialize `git init -b main` and pass full verification gate (`pnpm check`, `pnpm build`, `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test --workspace`, `goodasnew --version`)
+
+---
+
+## Phase 1 — Canonical `SystemReport` Schema, Privacy Redactor & Hardware Fixtures
+**Goal:** Flesh out the complete cross-platform data contract in `crates/core` and build deterministic real-world JSON fixtures so every downstream phase (scoring, CLI, UI) can be tested without physical machines.
+
+- [ ] Implement full `SystemReport` structs in `crates/core/src/schema.rs` matching `.agents/DATA_SCHEMA.md` 1:1 (Identity, Battery, Adapter, Storage/SMART, Memory/Slots, ExpansionSlots, CPU, Thermals, GPU, Display/EDID, Network, Security, PhysicalChecklist)
+- [ ] Implement shared SMBIOS binary table parser (`Type 0, 1, 2, 9, 16, 17`) in `crates/core`
+- [ ] Implement shared 128/256-byte EDID parser in `crates/core` (panel model ID, manufacturer, native resolution, Hz, physical inches, bit depth)
+- [ ] Implement `PrivacyRedactor` (`redact_report()`) masking serials, MACs, hostnames, and OS license keys
+- [ ] Author 6 anonymized JSON fixtures in `fixtures/`:
+  1. `mint_thinkpad_t14.json` (Green — 95% battery, 1 free RAM slot, healthy Gen4 NVMe)
+  2. `needs_heavy_work_xps.json` (Yellow — cooked 48% battery, 68% SSD life, dirty thermals, socketed parts)
+  3. `corporate_brick_autopilot.json` (Red — Intune/Autopilot MDM locked)
+  4. `gaming_dead_dgpu_code43.json` (Red — disabled/Code-43 RTX GPU + throttled NVMe)
+  5. `macbook_m2_8gb_soldered.json` (Yellow — 8GB soldered dead-end + 87% battery)
+  6. `budget_tn_swapped_panel.json` (Yellow/Red — swapped TN EDID panel + eMMC + missing SMART)
+- [ ] Add serialization round-trip & redaction unit tests for all 6 fixtures
+
+---
+
+## Phase 2 — Selective & Judgmental Verdict Engine (`crates/core`)
+**Goal:** Turn raw hardware metrics into the candid, persuasive **Green / Yellow / Red** Verdict Banner and prioritized findings list defined in `.agents/SCORING.md`.
+
+- [ ] Implement rule engine covering Security/Locks, Storage SMART, Battery/Adapter, Memory & Slot Upgradeability, Thermals/Fans, GPU health, Display/EDID, and Connectivity
+- [ ] Implement fixability weighting (`CheapAndEasy` vs `ModerateRepair` vs `PermanentOrExpensive` vs `DealbreakerLock`)
+- [ ] Implement compound "Money Pit" escalation rule (`>= 3` multi-subsystem warnings)
+- [ ] Generate dynamic, persuasive Verdict headlines & leverage notes (e.g., `"Needs heavy work"`, `"Solid bones, needs love"`, `"Corporate brick"`, `"Actually Good As New"`)
+- [ ] Achieve 100% test coverage across all 6 fixtures + boundary edge cases (missing battery on desktop, locked Tier-2 SMART fields, 0% battery false positives)
+
+---
+
+## Phase 3 — Companion CLI (`crates/cli`) & Text/HTML/JSON Exporters
+**Goal:** Ship a fast, scriptable terminal tool (`goodasnew`) for refurbishers and early Linux live testing before touching GUI polish.
+
+- [ ] Implement CLI flags: `--concise` (default), `--full`, `--json`, `--fixture <name>`, `--export <html|md|json>`, `--no-redact`, `--elevate-hint`
+- [ ] Build crisp ANSI-colored terminal Verdict + Health Cards + Deep Dive tables (respecting `NO_COLOR`)
+- [ ] Implement self-contained offline HTML & Markdown report exporters in `crates/core/src/export/`
+- [ ] Verify CLI release binary stays `< 4 MB`
+
+---
+
+## Phase 4 — Deep Native Linux Hardware Probes (`crates/probe-linux`)
+**Goal:** Achieve full, zero-external-dependency hardware inspection on Linux (live-tested on the host machine).
+
+- [ ] Identity & SMBIOS: `/sys/class/dmi/id/*` (Tier 1) + raw `/sys/firmware/dmi/tables/DMI` (Tier 2) fed to `core` SMBIOS parser
+- [ ] Battery & AC Adapter: `/sys/class/power_supply/BAT*` & `AC*` (energy_full_design, energy_full, cycle_count, voltage, power_now, status, wattage)
+- [ ] Storage & SMART: `/sys/block/*`, PCIe link speed/width from sysfs, direct `NVME_IOCTL_ADMIN_CMD` Smart Log + `SG_IO` ATA SMART pass-through (gracefully flagging Tier-2 elevation if `EACCES`)
+- [ ] Memory & Expansion Slots: `/proc/meminfo` (Tier 1) + SMBIOS Type 9/16/17 (Tier 2)
+- [ ] CPU & Thermals: `/proc/cpuinfo`, `lscpu`/sysfs topology, `/sys/class/hwmon/*` & `/sys/class/thermal/*` temps + fan RPM
+- [ ] GPU & Display EDID: `/sys/class/drm/card*` PCIe vendor/device/driver + `/sys/class/drm/*/edid` parsed via `core`
+- [ ] Network & Security: `iw`/sysfs Wi-Fi chipset + PCIe/CNVi slot check, `/sys/class/tpm/tpm0`, `/sys/firmware/efi/efivars/SecureBoot-*`, LUKS clues
+
+---
+
+## Phase 5 — Deep Native Windows Hardware Probes (`crates/probe-windows`)
+**Goal:** Complete native Win32 probing (zero WMI bloat where Win32 IOCTLs are faster, zero external `.exe` dependencies) compiled & tested via Windows CI.
+
+- [ ] SMBIOS via `GetSystemFirmwareTable(RSMB)` (works in Tier 1 without admin!)
+- [ ] Battery & AC via `SetupDiGetClassDevs` + `IOCTL_BATTERY_QUERY_INFORMATION`
+- [ ] Storage & SMART via `IOCTL_STORAGE_QUERY_PROPERTY` (`StorageDeviceProperty` + `StorageAdapterProtocolSpecificData` for NVMe SMART) + ATA pass-through
+- [ ] GPU & Dead dGPU Catch via DXGI (`IDXGIAdapter1`) + `CM_Get_DevNode_Status` (detecting Code 43 / disabled discrete GPUs)
+- [ ] Display EDID via `HKLM\SYSTEM\CurrentControlSet\Enum\DISPLAY\*\Device Parameters\EDID`
+- [ ] Ownership & Locks via Registry (`Enrollments`, Autopilot `AutoPilotPolicy`, `Computrace`), TPM WMI/TBS, Secure Boot, BitLocker (`manage-bde` / WMI), Windows Activation status
+
+---
+
+## Phase 6 — Deep Native macOS Hardware Probes (`crates/probe-macos`)
+**Goal:** Complete native Apple Silicon & Intel probing via IOKit, `sysctl`, and system security APIs compiled & tested via macOS CI.
+
+- [ ] Identity, CPU & Unified Memory via `sysctl` (`hw.model`, `machdep.cpu.*`, `hw.memsize`) + `IOPlatformExpertDevice`
+- [ ] Battery via IOKit `AppleSmartBattery` (`MaxCapacity`, `DesignCapacity`, `CycleCount`, `ManufactureDate`, wattage)
+- [ ] NVMe SMART via IOKit `IONVMeSMARTInterface` (`PercentageUsed`, `AvailableSpare`, `MediaErrors`, `PowerOnHours`, `DataUnitsWritten`)
+- [ ] Display EDID & Apple Silicon Built-in Panel metadata via `IODisplayConnect` / `AppleCLCD2`
+- [ ] Ownership & Locks via `profiles status -type enrollment` (MDM/DEP), `nvram` / Activation Lock status, `fdesetup status` (FileVault), `csrutil status` (SIP)
+
+---
+
+## Phase 7 — Desktop UI Foundation & "10-Second Meetup" Screen (`apps/desktop`)
+**Goal:** Build the primary Concise Verdict Dashboard using `.agents/DESIGN.md` and `.agents/skills/{unslop,apple-design,emil-design-eng}`.
+
+- [ ] Implement Graphite Dark & Light Lab Sheet themes + 4px spacing + tabular mono design tokens
+- [ ] Build Top **Verdict Inspection Seal** (Green / Yellow / Red banner with dynamic persuasive copy & expand/collapse findings)
+- [ ] Build Chassis Identity Bar + **Privacy Shield** toggle (masks serial/MAC/hostname live)
+- [ ] Build 4 Concise Health Cards (Battery & Charger, Storage & Free Slots, Memory & Upgradeability Slot Map, Trust & Red Flags)
+- [ ] Build Fixture Switcher (Dev/Demo mode) so all 6 laptop scenarios can be visually inspected on any machine
+
+---
+
+## Phase 8 — Super Detailed Deep Dive, Search & Privilege Elevation UX
+**Goal:** Give power users, flippers, and repair techs every raw detail with zero clutter in the Concise view.
+
+- [ ] Build Deep Dive tabbed inspector (CPU & Thermals, Memory Slots, Storage & Raw SMART, Battery, Display EDID, GPU, Connectivity, Security & Locks)
+- [ ] Add instant search/filter across all hardware attributes + one-click row copy
+- [ ] Add plain-English hover/click explanations on cryptic fields (e.g., `Unsafe Shutdowns`, `Code 43`, `EDID Panel ID`, `LPDDR5X soldered`)
+- [ ] Implement Tier-2 Elevation UX (clean lock badge on restricted metrics + one-click elevated rescan prompt)
+
+---
+
+## Phase 9 — Interactive Meetup Tests & Marketplace / Report Exports
+**Goal:** Complete the in-person buyer/seller toolkit and shareable proof artifacts.
+
+- [ ] **Dead Pixel & Backlight Bleed Tester:** Fullscreen solid-color & gradient cycler (`ESC` / click to advance/exit)
+- [ ] **Keyboard Tester:** Live visual keymap highlighting pressed keys + stuck/chatter detector
+- [ ] **Audio & Mic Check:** L/R stereo tone sweep + live Web Audio microphone level bar
+- [ ] **Webcam & Trackpad Check:** Live camera preview + scroll/click surface check
+- [ ] **20-Second Stress & Fan Check:** Optional CPU burst plotting real-time temp curve and fan spin check
+- [ ] **Physical Port & Body Checklist:** Tap-to-record physical condition saved into report
+- [ ] **Marketplace Listing Card (PNG) + Full HTML/PDF/JSON Export:** Crisp, redacted-by-default summary card ready for Marketplace/eBay/Reddit
+
+---
+
+## Phase 10 — Hardening, Anti-Slop Audit, Size Optimization & v1.0 Release
+**Goal:** Polish to flagship quality, crush binary size, and ship signed/checksummed cross-platform portable releases.
+
+- [ ] Run full design & UI audits using `.agents/skills/unslop`, `anti-ui-slop-reviewer`, `break-ui`, `review-animations`, and `ponytail-audit`
+- [ ] Audit & trim release binary size (`< 10 MB` Tauri portable, `< 4 MB` CLI)
+- [ ] Verify end-to-end GitHub Actions Release workflow producing Windows `.exe`, macOS `.dmg`, Linux `.AppImage` + `.tar.gz`, and `SHA256SUMS.txt`
+- [ ] Write package manager manifests (Scoop, Winget, Homebrew Cask/Tap, AUR `PKGBUILD`)
+- [ ] Tag `v1.0.0` release

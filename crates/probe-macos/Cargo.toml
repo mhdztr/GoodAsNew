@@ -1,0 +1,12 @@
+[package]
+name = "goodasnew-probe-macos"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Native macOS hardware probes for GoodAsNew"
+
+[dependencies]
+goodasnew-core = { path = "../core" }
+chrono.workspace = true

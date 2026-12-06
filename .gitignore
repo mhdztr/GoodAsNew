@@ -1,0 +1,26 @@
+# Rust & Cargo
+/target/
+**/*.rs.bk
+
+# Node / Frontend / Tauri
+node_modules/
+apps/desktop/dist/
+apps/desktop/.svelte-kit/
+apps/desktop/src-tauri/target/
+*.tsbuildinfo
+
+# Local third-party agent skill packs (keep .agents/*.md tracked!)
+.agents/skills/
+.agent/skills/
+.agent/workflows/
+skills/
+skills-lock.json
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

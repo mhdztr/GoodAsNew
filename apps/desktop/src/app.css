@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #111214;
+  --bg-surface: #181a1d;
+  --bg-elevated: #202328;
+  --border-hairline: rgba(244, 244, 245, 0.08);
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+
+  --status-green: #22c55e;
+  --status-green-tint: rgba(34, 197, 94, 0.1);
+  --status-green-border: rgba(34, 197, 94, 0.28);
+
+  --status-yellow: #eab308;
+  --status-yellow-tint: rgba(234, 179, 8, 0.1);
+  --status-yellow-border: rgba(234, 179, 8, 0.28);
+
+  --status-red: #ef4444;
+  --status-red-tint: rgba(239, 68, 68, 0.1);
+  --status-red-border: rgba(239, 68, 68, 0.28);
+
+  --ease-critically-damped: cubic-bezier(0.22, 1, 0.36, 1);
+
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--text-primary);
+  background-color: var(--bg-canvas);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.mono-telemetry {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.pressable {
+  transition:
+    transform 100ms ease-out,
+    background-color 160ms var(--ease-critically-damped),
+    border-color 160ms var(--ease-critically-damped);
+}
+
+.pressable:active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pressable {
+    transition: none;
+  }
+
+  .pressable:active {
+    transform: none;
+  }
+}

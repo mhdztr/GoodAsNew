@@ -1,0 +1,35 @@
+name: Hardware Quirk / Missing Sensor
+description: Report a laptop model where battery, SMART, RAM slots, EDID, or MDM status reported incorrectly.
+title: "[Hardware]: "
+labels: ["hardware-quirk"]
+body:
+  - type: input
+    id: laptop_model
+    attributes:
+      label: Exact Laptop Model
+      placeholder: "e.g. Lenovo ThinkPad X1 Carbon Gen 10 / ASUS ROG Zephyrus G14 (2023)"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: textarea
+    id: discrepancy
+    attributes:
+      label: What did GoodAsNew report vs what is actually installed?
+      placeholder: "e.g. Reported 0 free RAM slots, but machine has 1 soldered + 1 open SODIMM slot."
+    validations:
+      required: true
+  - type: textarea
+    id: redacted_json
+    attributes:
+      label: Redacted JSON Dump (`goodasnew --json`)
+      description: Ensure Privacy Shield is ON (serials masked) before pasting!
+      render: json

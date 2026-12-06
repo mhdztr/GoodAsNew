@@ -1,0 +1,26 @@
+[package]
+name = "goodasnew-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Lightweight companion CLI for GoodAsNew"
+
+[[bin]]
+name = "goodasnew"
+path = "src/main.rs"
+
+[dependencies]
+goodasnew-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+goodasnew-probe-linux = { path = "../probe-linux" }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+goodasnew-probe-windows = { path = "../probe-windows" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+goodasnew-probe-macos = { path = "../probe-macos" }
