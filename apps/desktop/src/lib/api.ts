@@ -1,6 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import { redactReportClient } from "./format";
-import type { FixtureMeta, ScanResult, SystemReport, Verdict } from "./types";
+import type {
+  FixtureMeta,
+  PhysicalChecklist,
+  ScanResult,
+  StressStatus,
+  SystemReport,
+  ThermalSample,
+  Verdict,
+} from "./types";
 
 import mintThinkpad from "../../../../fixtures/mint_thinkpad_t14.json";
 import needsHeavyWorkXps from "../../../../fixtures/needs_heavy_work_xps.json";
@@ -61,6 +69,13 @@ const BROWSER_FIXTURES: Record<string, { meta: FixtureMeta; data: SystemReport }
 };
 
 let browserCachedRaw: { source: string; report: SystemReport } | null = null;
+let browserStressTimer: ReturnType<typeof setInterval> | null = null;
+let browserStressState: StressStatus = {
+  running: false,
+  elapsed_secs: 0,
+  duration_secs: 20,
+  samples: [],
+};
 
 function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -162,3 +177,79 @@ export async function getElevateCommand(): Promise<string> {
   }
   return "sudo -E goodasnew --full";
 }
+
+export async function updatePhysicalChecklist(
+  checklist: PhysicalChecklist,
+  source: string,
+  redact: boolean,
+): Promise<ScanResult> {
+  if (isTauriRuntime()) {
+    return invoke<ScanResult>("update_physical_checklist", { checklist, source, redact });
+  }
+  const base = browserCachedRaw?.report ?? BROWSER_FIXTURES.mint_thinkpad_t14.data;
+  const updated: SystemReport = { ...base, physical_checklist: checklist };
+  browserCachedRaw = { source: browserCachedRaw?.source ?? source, report: updated };
+  const report = redact ? redactReportClient(updated) : updated;
+  return {
+    source: browserCachedRaw.source,
+    report,
+    verdict: browserFallbackVerdict(report),
+  };
+}
+
+export async function startStressBurst(durationSecs = 20): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke<void>("start_stress_burst", { durationSecs });
+    return;
+  }
+  if (browserStressTimer) clearInterval(browserStressTimer);
+  const dur = Math.max(5, Math.min(30, durationSecs));
+  const baseTemp = browserCachedRaw?.report.thermals.cpu_temp_c ?? 46;
+  const baseFan = browserCachedRaw?.report.thermals.fans[0]?.rpm ?? 1900;
+  browserStressState = {
+    running: true,
+    elapsed_secs: 0,
+    duration_secs: dur,
+    samples: [{ sec: 0, cpu_temp_c: baseTemp, max_fan_rpm: baseFan }],
+  };
+  browserStressTimer = setInterval(() => {
+    const nextSec = browserStressState.elapsed_secs + 1;
+    const tempRise = Math.min(24, nextSec * 1.4);
+    const fanRise = Math.min(1800, nextSec * 110);
+    const sample: ThermalSample = {
+      sec: nextSec,
+      cpu_temp_c: Number((baseTemp + tempRise).toFixed(1)),
+      max_fan_rpm: Math.round(baseFan + fanRise),
+    };
+    browserStressState = {
+      running: nextSec < dur,
+      elapsed_secs: nextSec,
+      duration_secs: dur,
+      samples: [...browserStressState.samples, sample],
+    };
+    if (nextSec >= dur && browserStressTimer) {
+      clearInterval(browserStressTimer);
+      browserStressTimer = null;
+    }
+  }, 1000);
+}
+
+export async function getStressStatus(): Promise<StressStatus> {
+  if (isTauriRuntime()) {
+    return invoke<StressStatus>("get_stress_status");
+  }
+  return browserStressState;
+}
+
+export async function stopStressBurst(): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke<void>("stop_stress_burst");
+    return;
+  }
+  if (browserStressTimer) {
+    clearInterval(browserStressTimer);
+    browserStressTimer = null;
+  }
+  browserStressState = { ...browserStressState, running: false };
+}
+

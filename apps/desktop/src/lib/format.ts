@@ -160,3 +160,4 @@ export function downloadTextFile(filename: string, content: string, mime: string
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+

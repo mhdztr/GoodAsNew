@@ -7,6 +7,7 @@
     ChevronUp,
     Copy,
     Download,
+    Image,
     Lock,
     ShieldAlert,
   } from "lucide-svelte";
@@ -19,9 +20,10 @@
     report: SystemReport;
     verdict: Verdict;
     redact: boolean;
+    onOpenListingCard: () => void;
   }
 
-  let { source, report, verdict, redact }: Props = $props();
+  let { source, report, verdict, redact, onOpenListingCard }: Props = $props();
 
   let copiedState = $state<"idle" | "summary" | "elevate">("idle");
   let exportStatus = $state<string | null>(null);
@@ -77,13 +79,17 @@
     }, 1800);
   }
 
-  async function handleExport(fmt: "md" | "html") {
+  async function handleExport(fmt: "md" | "html" | "json") {
     try {
       const content = await exportReportText(fmt, redact);
       const slug = modelTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      const ext = fmt === "md" ? "md" : "html";
-      const mime = fmt === "md" ? "text/markdown;charset=utf-8" : "text/html;charset=utf-8";
-      downloadTextFile(`goodasnew-${slug || "report"}.${ext}`, content, mime);
+      const mime =
+        fmt === "md"
+          ? "text/markdown;charset=utf-8"
+          : fmt === "html"
+            ? "text/html;charset=utf-8"
+            : "application/json;charset=utf-8";
+      downloadTextFile(`goodasnew-${slug || "report"}.${fmt}`, content, mime);
       exportStatus = fmt.toUpperCase();
       setTimeout(() => {
         exportStatus = null;
@@ -192,11 +198,11 @@
 
         <button
           type="button"
-          onclick={() => handleExport("md")}
-          class="pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+          onclick={onOpenListingCard}
+          class="pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--accent-btn-bg)] px-2.5 text-xs font-medium text-[var(--accent-btn-fg)] hover:opacity-90"
         >
-          <Download size={14} strokeWidth={1.5} />
-          <span>{exportStatus === "MD" ? "Saved MD" : "Export MD"}</span>
+          <Image size={14} strokeWidth={1.5} />
+          <span>Listing card PNG</span>
         </button>
 
         <button
@@ -205,7 +211,25 @@
           class="pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
         >
           <Download size={14} strokeWidth={1.5} />
-          <span>{exportStatus === "HTML" ? "Saved HTML" : "Export HTML"}</span>
+          <span>{exportStatus === "HTML" ? "Saved HTML" : "HTML"}</span>
+        </button>
+
+        <button
+          type="button"
+          onclick={() => handleExport("md")}
+          class="pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+        >
+          <Download size={14} strokeWidth={1.5} />
+          <span>{exportStatus === "MD" ? "Saved MD" : "MD"}</span>
+        </button>
+
+        <button
+          type="button"
+          onclick={() => handleExport("json")}
+          class="pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+        >
+          <Download size={14} strokeWidth={1.5} />
+          <span>{exportStatus === "JSON" ? "Saved JSON" : "JSON"}</span>
         </button>
       </div>
     </div>
@@ -270,3 +294,4 @@
     </div>
   {/if}
 </section>
+

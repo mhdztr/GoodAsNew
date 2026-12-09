@@ -259,6 +259,44 @@ pub fn export_html(report: &SystemReport, verdict: &Verdict) -> String {
     }
     let _ = writeln!(out, "    </tbody>\n  </table>");
 
+    if let Some(chk) = &report.physical_checklist {
+        let fmt_opt = |v: Option<bool>| match v {
+            Some(true) => "Passed",
+            Some(false) => "Issue reported",
+            None => "Not tested",
+        };
+        let ports = if chk.ports_checked.is_empty() {
+            "None checked".to_string()
+        } else {
+            escape_html(&chk.ports_checked.join(", "))
+        };
+        let notes_row = chk
+            .notes
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|n| format!("<tr><td>Notes</td><td>{}</td></tr>", escape_html(n)))
+            .unwrap_or_default();
+        let _ = writeln!(
+            out,
+            r#"  <table>
+    <thead><tr><th>Physical meetup test</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Dead pixels &amp; bleed</td><td class="mono">{}</td></tr>
+      <tr><td>Keyboard</td><td class="mono">{}</td></tr>
+      <tr><td>Audio &amp; microphone</td><td class="mono">{}</td></tr>
+      <tr><td>Webcam</td><td class="mono">{}</td></tr>
+      <tr><td>Ports &amp; body</td><td>{ports}</td></tr>
+      {notes_row}
+    </tbody>
+  </table>"#,
+            fmt_opt(chk.dead_pixels_passed),
+            fmt_opt(chk.keyboard_passed),
+            fmt_opt(chk.audio_mic_passed),
+            fmt_opt(chk.webcam_passed),
+        );
+    }
+
     let _ = writeln!(
         out,
         r#"  <footer class="mono">Generated offline by GoodAsNew v{} · Zero network telemetry</footer>
@@ -294,5 +332,23 @@ mod tests {
         assert!(!html.contains("http://"));
         assert!(!html.contains("https://"));
         assert!(html.contains("zone-green"));
+    }
+
+    #[test]
+    fn renders_and_escapes_physical_checklist_in_html() {
+        let mut report = load_fixture("mint_thinkpad_t14.json");
+        report.physical_checklist = Some(crate::schema::PhysicalChecklist {
+            dead_pixels_passed: Some(true),
+            keyboard_passed: Some(true),
+            audio_mic_passed: Some(true),
+            webcam_passed: Some(false),
+            ports_checked: vec!["USB-A".to_string()],
+            notes: Some("<img src=x onerror=alert(1)>clean".to_string()),
+        });
+        let verdict = evaluate_verdict(&report);
+        let html = export_html(&report, &verdict);
+        assert!(html.contains("Physical meetup test"));
+        assert!(html.contains("&lt;img src=x onerror=alert(1)&gt;clean"));
+        assert!(!html.contains("<img src=x"));
     }
 }

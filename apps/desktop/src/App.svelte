@@ -1,22 +1,31 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { AlertCircle } from "lucide-svelte";
-  import { listFixtures, loadFixture, runScan, setRedaction } from "./lib/api";
+  import {
+    listFixtures,
+    loadFixture,
+    runScan,
+    setRedaction,
+    updatePhysicalChecklist,
+  } from "./lib/api";
   import ConciseView from "./lib/components/ConciseView.svelte";
   import DeepDiveView from "./lib/components/DeepDiveView.svelte";
+  import ListingCardModal from "./lib/components/ListingCardModal.svelte";
+  import MeetupTestsView from "./lib/components/MeetupTestsView.svelte";
   import TopBar from "./lib/components/TopBar.svelte";
   import VerdictSeal from "./lib/components/VerdictSeal.svelte";
-  import type { FixtureMeta, ScanResult } from "./lib/types";
+  import type { FixtureMeta, PhysicalChecklist, ScanResult } from "./lib/types";
 
   let scan = $state<ScanResult | null>(null);
   let fixtures = $state<FixtureMeta[]>([]);
-  let activeTab = $state<"overview" | "deep_dive">("overview");
+  let activeTab = $state<"overview" | "deep_dive" | "meetup_tests">("overview");
   let deepDiveCategory = $state("all");
   let source = $state("live");
   let redact = $state(true);
   let theme = $state<"dark" | "light">("dark");
   let loading = $state(true);
   let errorMsg = $state<string | null>(null);
+  let showListingCard = $state(false);
   let searchInputEl = $state<HTMLInputElement | null>(null);
 
   async function runActiveSource(targetSource: string, currentRedact: boolean) {
@@ -50,6 +59,18 @@
     }
   }
 
+  async function handleSaveChecklist(nextChecklist: PhysicalChecklist) {
+    if (!scan) return;
+    try {
+      scan = await updatePhysicalChecklist(nextChecklist, source, redact);
+    } catch {
+      scan = {
+        ...scan,
+        report: { ...scan.report, physical_checklist: nextChecklist },
+      };
+    }
+  }
+
   function handleToggleTheme() {
     theme = theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = theme;
@@ -71,12 +92,16 @@
       target.blur();
       return;
     }
-    if (isTyping || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (isTyping || event.metaKey || event.ctrlKey || event.altKey || activeTab === "meetup_tests") {
+      return;
+    }
 
     if (event.key === "1") {
       activeTab = "overview";
     } else if (event.key === "2") {
       activeTab = "deep_dive";
+    } else if (event.key === "3") {
+      activeTab = "meetup_tests";
     } else if (event.key === "/") {
       event.preventDefault();
       activeTab = "deep_dive";
@@ -139,15 +164,26 @@
       </div>
     </section>
   {:else if scan}
-    <VerdictSeal {source} report={scan.report} verdict={scan.verdict} {redact} />
+    <VerdictSeal
+      {source}
+      report={scan.report}
+      verdict={scan.verdict}
+      {redact}
+      onOpenListingCard={() => (showListingCard = true)}
+    />
 
     {#if activeTab === "overview"}
       <ConciseView report={scan.report} verdict={scan.verdict} onOpenDeepDive={openDeepDive} />
-    {:else}
+    {:else if activeTab === "deep_dive"}
       <DeepDiveView
         report={scan.report}
         initialCategory={deepDiveCategory}
         bind:searchInputEl
+      />
+    {:else}
+      <MeetupTestsView
+        checklist={scan.report.physical_checklist}
+        onSaveChecklist={handleSaveChecklist}
       />
     {/if}
   {/if}
@@ -156,6 +192,15 @@
     class="mono-telemetry mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-4 text-[11px] text-[var(--text-muted)]"
   >
     <span>100% offline · Zero telemetry · MIT</span>
-    <span>Shortcuts: 1 Overview · 2 Deep dive · / Filter · r Rescan</span>
+    <span>Shortcuts: 1 Overview · 2 Deep dive · 3 Meetup tests · / Filter · r Rescan</span>
   </footer>
 </main>
+
+{#if showListingCard && scan}
+  <ListingCardModal
+    report={scan.report}
+    verdict={scan.verdict}
+    initialTheme={theme}
+    onClose={() => (showListingCard = false)}
+  />
+{/if}

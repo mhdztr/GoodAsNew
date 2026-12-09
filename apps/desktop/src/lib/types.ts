@@ -259,3 +259,17 @@ export interface FixtureMeta {
   label: string;
   hint: string;
 }
+
+export interface ThermalSample {
+  sec: number;
+  cpu_temp_c: number | null;
+  max_fan_rpm: number | null;
+}
+
+export interface StressStatus {
+  running: boolean;
+  elapsed_secs: number;
+  duration_secs: number;
+  samples: ThermalSample[];
+}
+

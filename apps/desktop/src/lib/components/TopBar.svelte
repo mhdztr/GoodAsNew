@@ -3,8 +3,8 @@
   import type { FixtureMeta } from "../types";
 
   interface Props {
-    activeTab: "overview" | "deep_dive";
-    onTabChange: (tab: "overview" | "deep_dive") => void;
+    activeTab: "overview" | "deep_dive" | "meetup_tests";
+    onTabChange: (tab: "overview" | "deep_dive" | "meetup_tests") => void;
     source: string;
     fixtures: FixtureMeta[];
     onSourceChange: (source: string) => void;
@@ -110,6 +110,21 @@
         >2</kbd
       >
     </button>
+    <button
+      type="button"
+      onclick={() => onTabChange("meetup_tests")}
+      aria-current={activeTab === "meetup_tests" ? "page" : undefined}
+      class="pressable inline-flex h-7 cursor-pointer items-center gap-2 rounded-md px-3 text-xs font-medium {activeTab ===
+      'meetup_tests'
+        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}"
+    >
+      <span>Meetup tests</span>
+      <kbd
+        class="mono-telemetry hidden rounded border border-[var(--border-hairline)] px-1 text-[10px] text-[var(--text-muted)] sm:inline"
+        >3</kbd
+      >
+    </button>
   </nav>
 
   <div class="flex flex-wrap items-center gap-2">
@@ -170,3 +185,4 @@
     </button>
   </div>
 </header>
+

@@ -1,16 +1,56 @@
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use goodasnew_core::{
-    HardwareProbe, SystemReport, Verdict, evaluate_verdict, export_html, export_markdown,
-    redact_report,
+    HardwareProbe, PhysicalChecklist, SystemReport, Verdict, evaluate_verdict, export_html,
+    export_markdown, redact_report,
 };
 use serde::Serialize;
 use tauri::State;
 
-/// Cached raw inspection report so Privacy Shield toggling and exports are instant.
+/// Single telemetry sample captured during the 20-second thermal & fan check.
+#[derive(Debug, Clone, Serialize)]
+pub struct ThermalSample {
+    pub sec: u8,
+    pub cpu_temp_c: Option<f32>,
+    pub max_fan_rpm: Option<u32>,
+}
+
+/// Live status of the optional bounded CPU thermal stress check.
+#[derive(Debug, Clone, Serialize)]
+pub struct StressStatus {
+    pub running: bool,
+    pub elapsed_secs: u8,
+    pub duration_secs: u8,
+    pub samples: Vec<ThermalSample>,
+}
+
+pub struct StressInner {
+    pub running: bool,
+    pub elapsed_secs: u8,
+    pub duration_secs: u8,
+    pub samples: Vec<ThermalSample>,
+    pub cancel: Arc<AtomicBool>,
+}
+
+impl Default for StressInner {
+    fn default() -> Self {
+        Self {
+            running: false,
+            elapsed_secs: 0,
+            duration_secs: 20,
+            samples: Vec::new(),
+            cancel: Arc::new(AtomicBool::new(false)),
+        }
+    }
+}
+
+/// Cached raw inspection report and thermal stress state.
 #[derive(Default)]
 pub struct AppState {
     pub last_raw_report: Mutex<Option<SystemReport>>,
+    pub stress: Arc<Mutex<StressInner>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -115,10 +155,12 @@ async fn run_scan(redact: bool, state: State<'_, AppState>) -> Result<ScanResult
             .last_raw_report
             .lock()
             .map_err(|_| "state lock poisoned".to_string())?;
-        *guard = Some(raw.clone());
+        let prev_checklist = guard.as_ref().and_then(|r| r.physical_checklist.clone());
+        let mut updated = raw.clone();
+        updated.physical_checklist = prev_checklist;
+        *guard = Some(updated.clone());
+        Ok(build_scan_result("live".to_string(), &updated, redact))
     }
-
-    Ok(build_scan_result("live".to_string(), &raw, redact))
 }
 
 #[tauri::command]
@@ -160,6 +202,134 @@ fn set_redaction(
         .as_ref()
         .ok_or_else(|| "no scan report loaded yet".to_string())?;
     Ok(build_scan_result(source, raw, redact))
+}
+
+#[tauri::command]
+fn update_physical_checklist(
+    checklist: PhysicalChecklist,
+    source: String,
+    redact: bool,
+    state: State<'_, AppState>,
+) -> Result<ScanResult, String> {
+    let mut guard = state
+        .last_raw_report
+        .lock()
+        .map_err(|_| "state lock poisoned".to_string())?;
+    let raw = guard
+        .as_mut()
+        .ok_or_else(|| "no scan report loaded yet".to_string())?;
+    raw.physical_checklist = Some(checklist);
+    Ok(build_scan_result(source, raw, redact))
+}
+
+#[tauri::command]
+fn start_stress_burst(duration_secs: u8, state: State<'_, AppState>) -> Result<(), String> {
+    let dur = duration_secs.clamp(5, 30);
+    let cancel_token = Arc::new(AtomicBool::new(false));
+
+    {
+        let mut guard = state
+            .stress
+            .lock()
+            .map_err(|_| "stress state lock poisoned".to_string())?;
+        guard.cancel.store(true, Ordering::SeqCst);
+        guard.running = true;
+        guard.elapsed_secs = 0;
+        guard.duration_secs = dur;
+        guard.samples.clear();
+        guard.cancel = Arc::clone(&cancel_token);
+    }
+
+    let workers = std::thread::available_parallelism()
+        .map(|n| n.get().min(4))
+        .unwrap_or(2);
+    let deadline = Instant::now() + Duration::from_secs(u64::from(dur));
+
+    for _ in 0..workers {
+        let cancel = Arc::clone(&cancel_token);
+        std::thread::spawn(move || {
+            let mut acc: u64 = 0x9E37_79B9_7F4A_7C15;
+            while !cancel.load(Ordering::Relaxed) && Instant::now() < deadline {
+                for _ in 0..50_000 {
+                    acc = acc.wrapping_mul(6364136223846793005).wrapping_add(1);
+                }
+                std::hint::black_box(acc);
+            }
+        });
+    }
+
+    let stress_arc = Arc::clone(&state.stress);
+    let cancel = Arc::clone(&cancel_token);
+    std::thread::spawn(move || {
+        let started = Instant::now();
+        for sec in 0..=dur {
+            if cancel.load(Ordering::Relaxed) {
+                break;
+            }
+            let sample = match active_probe().probe_all() {
+                Ok(r) => {
+                    let max_fan = r.thermals.fans.iter().map(|f| f.rpm).max();
+                    ThermalSample {
+                        sec,
+                        cpu_temp_c: r.thermals.cpu_temp_c,
+                        max_fan_rpm: max_fan,
+                    }
+                }
+                Err(_) => ThermalSample {
+                    sec,
+                    cpu_temp_c: None,
+                    max_fan_rpm: None,
+                },
+            };
+
+            if let Ok(mut guard) = stress_arc.lock() {
+                if !Arc::ptr_eq(&guard.cancel, &cancel) {
+                    break;
+                }
+                guard.elapsed_secs = sec;
+                guard.samples.push(sample);
+            }
+
+            if sec == dur || started.elapsed() >= Duration::from_secs(u64::from(dur)) {
+                break;
+            }
+            std::thread::sleep(Duration::from_secs(1));
+        }
+
+        cancel.store(true, Ordering::SeqCst);
+        if let Ok(mut guard) = stress_arc.lock()
+            && Arc::ptr_eq(&guard.cancel, &cancel)
+        {
+            guard.running = false;
+        }
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+fn get_stress_status(state: State<'_, AppState>) -> Result<StressStatus, String> {
+    let guard = state
+        .stress
+        .lock()
+        .map_err(|_| "stress state lock poisoned".to_string())?;
+    Ok(StressStatus {
+        running: guard.running,
+        elapsed_secs: guard.elapsed_secs,
+        duration_secs: guard.duration_secs,
+        samples: guard.samples.clone(),
+    })
+}
+
+#[tauri::command]
+fn stop_stress_burst(state: State<'_, AppState>) -> Result<(), String> {
+    let mut guard = state
+        .stress
+        .lock()
+        .map_err(|_| "stress state lock poisoned".to_string())?;
+    guard.cancel.store(true, Ordering::SeqCst);
+    guard.running = false;
+    Ok(())
 }
 
 #[tauri::command]
@@ -219,6 +389,10 @@ pub fn run() {
             load_fixture,
             list_fixtures,
             set_redaction,
+            update_physical_checklist,
+            start_stress_burst,
+            get_stress_status,
+            stop_stress_burst,
             export_text_report,
             get_elevate_command,
         ])

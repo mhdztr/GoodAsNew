@@ -1,0 +1,365 @@
+import {
+  formatBytes,
+  formatIdentityTitle,
+  formatStorageCapacity,
+  formatTbw,
+} from "./format";
+import type { SystemReport, Verdict } from "./types";
+
+interface CardPalette {
+  bg: string;
+  surface: string;
+  elevated: string;
+  border: string;
+  text: string;
+  secondary: string;
+  muted: string;
+  green: string;
+  greenBg: string;
+  greenBd: string;
+  yellow: string;
+  yellowBg: string;
+  yellowBd: string;
+  red: string;
+  redBg: string;
+  redBd: string;
+}
+
+const DARK_PALETTE: CardPalette = {
+  bg: "#111214",
+  surface: "#181A1D",
+  elevated: "#202328",
+  border: "rgba(244, 244, 245, 0.10)",
+  text: "#F4F4F5",
+  secondary: "#A1A1AA",
+  muted: "#71717A",
+  green: "#22C55E",
+  greenBg: "rgba(34, 197, 94, 0.12)",
+  greenBd: "rgba(34, 197, 94, 0.35)",
+  yellow: "#EAB308",
+  yellowBg: "rgba(234, 179, 8, 0.12)",
+  yellowBd: "rgba(234, 179, 8, 0.35)",
+  red: "#EF4444",
+  redBg: "rgba(239, 68, 68, 0.12)",
+  redBd: "rgba(239, 68, 68, 0.35)",
+};
+
+const LIGHT_PALETTE: CardPalette = {
+  bg: "#F7F7F8",
+  surface: "#FFFFFF",
+  elevated: "#EFEFF1",
+  border: "rgba(24, 24, 27, 0.11)",
+  text: "#141416",
+  secondary: "#52525B",
+  muted: "#71717A",
+  green: "#15803D",
+  greenBg: "rgba(21, 128, 61, 0.10)",
+  greenBd: "rgba(21, 128, 61, 0.32)",
+  yellow: "#A16207",
+  yellowBg: "rgba(161, 98, 7, 0.10)",
+  yellowBd: "rgba(161, 98, 7, 0.32)",
+  red: "#B91C1C",
+  redBg: "rgba(185, 28, 28, 0.10)",
+  redBd: "rgba(185, 28, 28, 0.32)",
+};
+
+const SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
+
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+function drawTruncatedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+) {
+  if (ctx.measureText(text).width <= maxWidth) {
+    ctx.fillText(text, x, y);
+    return;
+  }
+  let clipped = text;
+  while (clipped.length > 3 && ctx.measureText(`${clipped}…`).width > maxWidth) {
+    clipped = clipped.slice(0, -1);
+  }
+  ctx.fillText(`${clipped}…`, x, y);
+}
+
+export function renderListingCardCanvas(
+  report: SystemReport,
+  verdict: Verdict,
+  theme: "dark" | "light",
+): HTMLCanvasElement {
+  const width = 1200;
+  const height = 675;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+
+  const pal = theme === "dark" ? DARK_PALETTE : LIGHT_PALETTE;
+  const statusAccent =
+    verdict.zone === "green" ? pal.green : verdict.zone === "yellow" ? pal.yellow : pal.red;
+  const statusBg =
+    verdict.zone === "green" ? pal.greenBg : verdict.zone === "yellow" ? pal.yellowBg : pal.redBg;
+  const statusBd =
+    verdict.zone === "green" ? pal.greenBd : verdict.zone === "yellow" ? pal.yellowBd : pal.redBd;
+
+  // Background
+  ctx.fillStyle = pal.bg;
+  ctx.fillRect(0, 0, width, height);
+
+  const pad = 40;
+  const innerW = width - pad * 2;
+
+  // Header row: emblem + GoodAsNew | Privacy Shield + Date
+  ctx.fillStyle = pal.surface;
+  ctx.strokeStyle = pal.border;
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, pad, 32, 32, 32, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = pal.green;
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(pad + 9, 48.5);
+  ctx.lineTo(pad + 14, 53.5);
+  ctx.lineTo(pad + 23, 43.5);
+  ctx.stroke();
+
+  ctx.fillStyle = pal.text;
+  ctx.font = `600 18px ${SANS}`;
+  ctx.fillText("GoodAsNew", pad + 44, 54);
+
+  const dateStr = report.collected_at.slice(0, 10);
+  const privacyTxt = report.probe_meta.redacted
+    ? `Privacy Shield ON · ${dateStr}`
+    : `UNREDACTED · ${dateStr}`;
+  ctx.font = `500 13px ${MONO}`;
+  ctx.fillStyle = pal.secondary;
+  const privW = ctx.measureText(privacyTxt).width;
+  ctx.fillText(privacyTxt, width - pad - privW, 53);
+
+  // Verdict Banner
+  const bannerY = 82;
+  const bannerH = 126;
+  ctx.fillStyle = statusBg;
+  ctx.strokeStyle = statusBd;
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, pad, bannerY, innerW, bannerH, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  // Left vertical status strip
+  ctx.fillStyle = statusAccent;
+  roundRect(ctx, pad + 14, bannerY + 18, 5, bannerH - 36, 3);
+  ctx.fill();
+
+  const zoneText = `${verdict.zone.toUpperCase()} ZONE · SCORE ${verdict.score}/100`;
+  ctx.font = `600 12px ${MONO}`;
+  ctx.fillStyle = statusAccent;
+  ctx.fillText(zoneText, pad + 34, bannerY + 34);
+
+  const modelTitle = formatIdentityTitle(report.identity);
+  ctx.font = `600 14px ${MONO}`;
+  ctx.fillStyle = pal.text;
+  const modelW = ctx.measureText(modelTitle).width;
+  ctx.fillText(modelTitle, width - pad - 24 - modelW, bannerY + 34);
+
+  ctx.font = `600 30px ${SANS}`;
+  ctx.fillStyle = pal.text;
+  drawTruncatedText(ctx, verdict.headline, pad + 34, bannerY + 72, innerW - 60);
+
+  ctx.font = `400 15px ${SANS}`;
+  ctx.fillStyle = pal.secondary;
+  drawTruncatedText(ctx, verdict.summary, pad + 34, bannerY + 102, innerW - 60);
+
+  // 2x3 Hardware & Health Grid
+  const gridY = 228;
+  const cols = 3;
+  const gap = 16;
+  const cellW = (innerW - gap * (cols - 1)) / cols;
+  const cellH = 148;
+
+  const batVal = report.battery
+    ? report.battery.present
+      ? report.battery.health_percent !== null
+        ? `${report.battery.health_percent.toFixed(1)}%`
+        : "Present"
+      : "Missing"
+    : "AC / Desktop";
+  const batSub = report.battery?.present
+    ? `${report.battery.cycle_count ?? "?"} cycles · ${report.battery.status.replace(/_/g, " ")}`
+    : "No internal battery";
+
+  const d0 = report.storage[0];
+  const storVal = d0
+    ? `${formatStorageCapacity(d0.capacity_bytes)} ${d0.protocol.toUpperCase()}`
+    : "None";
+  const storSub = d0?.smart
+    ? `${d0.smart.remaining_life_percent !== null ? `${d0.smart.remaining_life_percent}% life` : "SMART OK"} · ${formatTbw(d0.smart.total_bytes_written)}`
+    : d0
+      ? "SMART unverified"
+      : "No internal drive";
+
+  const memVal = `${formatBytes(report.memory.total_bytes)}${report.memory.memory_type ? ` ${report.memory.memory_type}` : ""}`;
+  const memSub = report.memory.is_soldered_only
+    ? "Soldered · 0 free slots"
+    : report.memory.total_slots !== null && report.memory.occupied_slots !== null
+      ? `${report.memory.occupied_slots}/${report.memory.total_slots} slots · ${report.memory.free_slots ?? Math.max(0, report.memory.total_slots - report.memory.occupied_slots)} free`
+      : report.memory.channel_mode ?? "Slot map unverified";
+
+  const cpuVal = report.cpu.model ?? "Unknown CPU";
+  const cpuSub = `${report.cpu.physical_cores ?? "?"}C / ${report.cpu.logical_threads ?? "?"}T${report.thermals.cpu_temp_c !== null ? ` · ${report.thermals.cpu_temp_c.toFixed(0)}°C idle` : ""}`;
+
+  const primaryDisp = report.displays.find((d) => d.is_internal) ?? report.displays[0];
+  const gpuFault = report.gpus.find((g) => !g.healthy);
+  const dispGpuVal = gpuFault
+    ? `GPU Fault (Code ${gpuFault.error_code ?? "?"})`
+    : primaryDisp?.resolution_px
+      ? `${primaryDisp.resolution_px[0]}x${primaryDisp.resolution_px[1]}${primaryDisp.refresh_hz ? ` @${primaryDisp.refresh_hz.toFixed(0)}Hz` : ""}`
+      : report.gpus[0]?.name ?? "Display / GPU";
+  const dispGpuSub = gpuFault
+    ? gpuFault.name
+    : `${primaryDisp?.panel_model_id ?? "Panel"} · ${report.gpus.map((g) => g.name).join(" + ")}`;
+
+  const lockDetected =
+    report.security.mdm_enrolled ||
+    report.security.autopilot_or_dep ||
+    report.security.activation_lock;
+  const secVal = lockDetected ? "Lock Detected" : "Clear Ownership";
+  const secSub = `TPM ${report.security.tpm_present ? "Yes" : "No"} · Secure Boot ${report.security.secure_boot ? "On" : "Off"}`;
+
+  const cells = [
+    { label: "Battery health", val: batVal, sub: batSub, color: pal.text },
+    { label: "Storage & endurance", val: storVal, sub: storSub, color: pal.text },
+    { label: "Memory & upgradeability", val: memVal, sub: memSub, color: pal.text },
+    { label: "Processor & thermals", val: cpuVal, sub: cpuSub, color: pal.text },
+    {
+      label: "Graphics & display",
+      val: dispGpuVal,
+      sub: dispGpuSub,
+      color: gpuFault ? pal.red : pal.text,
+    },
+    {
+      label: "Ownership & security",
+      val: secVal,
+      sub: secSub,
+      color: lockDetected ? pal.red : pal.green,
+    },
+  ];
+
+  cells.forEach((cell, i) => {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const x = pad + col * (cellW + gap);
+    const y = gridY + row * (cellH + gap);
+
+    ctx.fillStyle = pal.surface;
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = 1;
+    roundRect(ctx, x, y, cellW, cellH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = `500 13px ${SANS}`;
+    ctx.fillStyle = pal.muted;
+    ctx.fillText(cell.label, x + 20, y + 32);
+
+    ctx.font = `600 21px ${MONO}`;
+    ctx.fillStyle = cell.color;
+    drawTruncatedText(ctx, cell.val, x + 20, y + 76, cellW - 40);
+
+    ctx.font = `400 13px ${MONO}`;
+    ctx.fillStyle = pal.secondary;
+    drawTruncatedText(ctx, cell.sub, x + 20, y + 114, cellW - 40);
+  });
+
+  // Physical Meetup Checklist Bar (if recorded)
+  const chk = report.physical_checklist;
+  const barY = 556;
+  ctx.fillStyle = pal.surface;
+  ctx.strokeStyle = pal.border;
+  ctx.lineWidth = 1;
+  roundRect(ctx, pad, barY, innerW, 56, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = `500 13px ${SANS}`;
+  ctx.fillStyle = pal.muted;
+  ctx.fillText("Physical meetup checks", pad + 18, barY + 33);
+
+  let chkSummary = "Not recorded on this machine yet";
+  if (chk) {
+    const badges: string[] = [];
+    if (chk.dead_pixels_passed !== null) {
+      badges.push(`Display: ${chk.dead_pixels_passed ? "Pass" : "Issue"}`);
+    }
+    if (chk.keyboard_passed !== null) {
+      badges.push(`Keyboard: ${chk.keyboard_passed ? "Pass" : "Issue"}`);
+    }
+    if (chk.audio_mic_passed !== null) {
+      badges.push(`Audio/Mic: ${chk.audio_mic_passed ? "Pass" : "Issue"}`);
+    }
+    if (chk.webcam_passed !== null) {
+      badges.push(`Webcam: ${chk.webcam_passed ? "Pass" : "Issue"}`);
+    }
+    if (chk.ports_checked.length > 0) {
+      badges.push(`Ports: ${chk.ports_checked.join(", ")}`);
+    }
+    if (badges.length > 0) chkSummary = badges.join("  ·  ");
+  }
+  ctx.font = `500 13px ${MONO}`;
+  ctx.fillStyle = pal.text;
+  drawTruncatedText(ctx, chkSummary, pad + 188, barY + 33, innerW - 210);
+
+  // Footer
+  ctx.font = `400 12px ${MONO}`;
+  ctx.fillStyle = pal.muted;
+  ctx.fillText(
+    `Inspected offline with GoodAsNew v${report.schema_version} · Zero telemetry`,
+    pad,
+    height - 24,
+  );
+
+  return canvas;
+}
+
+export function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error("Canvas PNG encoding failed"));
+    }, "image/png");
+  });
+}
+
+export async function downloadCanvasPng(
+  canvas: HTMLCanvasElement,
+  filename: string,
+): Promise<void> {
+  const blob = await canvasToPngBlob(canvas);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

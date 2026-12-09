@@ -2,7 +2,7 @@
 
 > **Rule:** Every iteration MUST check this file at start, work against the active phase, and update checkboxes + blockers + `.agents/CHANGELOG.md` before finishing.
 
-**Active Phase:** `Phase 9 — Interactive Meetup Tests & Marketplace / Report Exports (Phases 0–8 Complete)`
+**Active Phase:** `Phase 10 — Hardening, Anti-Slop Audit, Size Optimization & v1.0 Release (Phases 0–9 Complete)`
 
 ---
 
@@ -117,13 +117,13 @@
 ## Phase 9 — Interactive Meetup Tests & Marketplace / Report Exports
 **Goal:** Complete the in-person buyer/seller toolkit and shareable proof artifacts.
 
-- [ ] **Dead Pixel & Backlight Bleed Tester:** Fullscreen solid-color & gradient cycler (`ESC` / click to advance/exit)
-- [ ] **Keyboard Tester:** Live visual keymap highlighting pressed keys + stuck/chatter detector
-- [ ] **Audio & Mic Check:** L/R stereo tone sweep + live Web Audio microphone level bar
-- [ ] **Webcam & Trackpad Check:** Live camera preview + scroll/click surface check
-- [ ] **20-Second Stress & Fan Check:** Optional CPU burst plotting real-time temp curve and fan spin check
-- [ ] **Physical Port & Body Checklist:** Tap-to-record physical condition saved into report
-- [ ] **Marketplace Listing Card (PNG) + Full HTML/PDF/JSON Export:** Crisp, redacted-by-default summary card ready for Marketplace/eBay/Reddit
+- [x] **Dead Pixel & Backlight Bleed Tester:** Fullscreen solid-color & 8-step grayscale cycler (`DeadPixelModal.svelte`, `ESC` / click / arrow navigation)
+- [x] **Keyboard Tester:** Live visual ANSI keymap (`KeyboardTester.svelte`) highlighting pressed/tested keys + `< 35 ms` chatter detector
+- [x] **Audio & Mic Check:** Web Audio L/R stereo tone sweep + rattle test + live microphone input meter (`AudioMicTester.svelte`)
+- [x] **Webcam & Trackpad Check:** Live camera preview + pointer/click/scroll pad (`WebcamTrackpadTester.svelte`)
+- [x] **20-Second Stress & Fan Check:** Bounded Rust CPU stress threads + 1 Hz thermal & fan curve SVG plot (`ThermalStressTester.svelte`, `start_stress_burst`)
+- [x] **Physical Port & Body Checklist:** Tap-to-record physical condition saved into `SystemReport` and Markdown/HTML/JSON/PNG exports (`MeetupTestsView.svelte`, `update_physical_checklist`)
+- [x] **Marketplace Listing Card (PNG) + Full HTML/MD/JSON Export:** Crisp `1200x675` redacted-by-default canvas PNG generator (`listingCard.ts`, `ListingCardModal.svelte`) + MD/HTML/JSON downloads (HTML print-to-PDF ready)
 
 ---
 

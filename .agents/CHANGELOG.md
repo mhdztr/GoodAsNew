@@ -7,6 +7,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ## [Unreleased]
 
+### Added (2026-12-09 — Phase 9 Interactive Meetup Tests & PNG Listing Card Export)
+- Extended `crates/core/src/export/{markdown,html}.rs` to render `PhysicalChecklist` results and notes cleanly (with HTML escaping and unit tests).
+- Added `update_physical_checklist`, `start_stress_burst`, `get_stress_status`, and `stop_stress_burst` Tauri commands in `apps/desktop/src-tauri/src/lib.rs` (bounded CPU stress threads + 1 Hz thermal/fan sampler).
+- Built `listingCard.ts` (`1200x675` 16:9 canvas PNG renderer in dark/light themes) and `ListingCardModal.svelte` (preview, copy PNG, download PNG).
+- Built interactive meetup test suite in `MeetupTestsView.svelte`: `DeadPixelModal.svelte` (fullscreen 7-pattern cycler), `KeyboardTester.svelte` (ANSI keymap + `< 35 ms` chatter detector), `AudioMicTester.svelte` (Web Audio L/R sweep + live mic meter), `WebcamTrackpadTester.svelte` (camera preview + trackpad click/scroll pad), `ThermalStressTester.svelte` (20s CPU burst + SVG thermal curve), and tap-to-save port/body checklist.
+- Wired `Meetup tests` (`3`) tab into `TopBar.svelte` and `Listing card PNG` / `HTML` / `MD` / `JSON` exports into `VerdictSeal.svelte`.
+
 ### Added (2026-12-09 — Phases 7 & 8 Desktop Concise Meetup UI & Deep Dive Explorer)
 - Expanded `apps/desktop/src-tauri/src/lib.rs` with `AppState` caching, embedded 6-fixture loader (`list_fixtures`, `load_fixture`), async `run_scan`, instant `set_redaction`, `export_text_report`, and `get_elevate_command`.
 - Implemented Graphite Dark & Light Lab Sheet design tokens in `apps/desktop/src/app.css` following `.agents/DESIGN.md`, `unslop`, `apple-design`, and `emil-design-eng` (4px scale, `tabular-nums`, critically damped ease-out curve, `prefers-reduced-motion` support, zero gradients/glows/emoji).

@@ -102,6 +102,39 @@ pub fn export_markdown(report: &SystemReport, verdict: &Verdict) -> String {
         let _ = writeln!(out);
     }
 
+    if let Some(chk) = &report.physical_checklist {
+        let _ = writeln!(out, "## Physical Meetup Checklist\n");
+        let fmt_opt = |v: Option<bool>| match v {
+            Some(true) => "Passed",
+            Some(false) => "Issue reported",
+            None => "Not tested",
+        };
+        let _ = writeln!(
+            out,
+            "- **Dead pixels / display:** {}",
+            fmt_opt(chk.dead_pixels_passed)
+        );
+        let _ = writeln!(out, "- **Keyboard:** {}", fmt_opt(chk.keyboard_passed));
+        let _ = writeln!(out, "- **Audio & mic:** {}", fmt_opt(chk.audio_mic_passed));
+        let _ = writeln!(out, "- **Webcam:** {}", fmt_opt(chk.webcam_passed));
+        if !chk.ports_checked.is_empty() {
+            let _ = writeln!(
+                out,
+                "- **Verified ports & body:** {}",
+                chk.ports_checked.join(", ")
+            );
+        }
+        if let Some(notes) = chk
+            .notes
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            let _ = writeln!(out, "- **Notes:** {notes}");
+        }
+        let _ = writeln!(out);
+    }
+
     if !report.probe_meta.locked_metrics.is_empty() {
         let _ = writeln!(out, "## Locked Metrics (Requires Elevation)\n");
         for lm in &report.probe_meta.locked_metrics {
@@ -260,5 +293,24 @@ mod tests {
         let xps_md = export_markdown(&xps, &xps_v);
         assert!(xps_md.contains("Verdict [YELLOW]: Needs heavy work"));
         assert!(xps_md.contains("Battery cooked at 48% health"));
+    }
+
+    #[test]
+    fn renders_physical_checklist_in_markdown_when_present() {
+        let mut mint = load_fixture("mint_thinkpad_t14.json");
+        mint.physical_checklist = Some(crate::schema::PhysicalChecklist {
+            dead_pixels_passed: Some(true),
+            keyboard_passed: Some(true),
+            audio_mic_passed: Some(false),
+            webcam_passed: Some(true),
+            ports_checked: vec!["USB-C Charging".to_string(), "HDMI".to_string()],
+            notes: Some("Minor scuff on lid corner".to_string()),
+        });
+        let verdict = evaluate_verdict(&mint);
+        let md = export_markdown(&mint, &verdict);
+        assert!(md.contains("Physical Meetup Checklist"));
+        assert!(md.contains("Audio & mic:** Issue reported"));
+        assert!(md.contains("USB-C Charging, HDMI"));
+        assert!(md.contains("Minor scuff on lid corner"));
     }
 }
