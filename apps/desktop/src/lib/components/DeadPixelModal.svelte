@@ -122,7 +122,7 @@
 
   {#if showHud}
     <div
-      class="fixed bottom-6 left-1/2 flex -translate-x-1/2 flex-wrap items-center gap-3 rounded-xl border border-white/15 bg-[#111214]/90 px-4 py-2.5 text-xs text-[#F4F4F5]"
+      class="fixed bottom-6 left-1/2 flex -translate-x-1/2 flex-wrap items-center gap-3 rounded-xl border border-white/15 bg-[#0e0f11]/95 px-4 py-3 text-[12px] text-[#ededf0]"
       onclick={(e) => e.stopPropagation()}
       onkeydown={(e) => e.stopPropagation()}
       role="toolbar"
@@ -131,27 +131,27 @@
       <span class="mono-telemetry font-medium">
         {idx + 1}/{PATTERNS.length} · {current.name}
       </span>
-      <span class="hidden text-[#A1A1AA] sm:inline">{current.hint}</span>
-      <span class="mono-telemetry text-[#71717A]">Click / Space next · Esc exit</span>
-      <div class="flex items-center gap-1.5">
+      <span class="hidden text-[#a1a1aa] sm:inline">{current.hint}</span>
+      <span class="mono-telemetry text-[#7e808a]">Click / Space next · Esc exit</span>
+      <div class="flex items-center gap-2">
         <button
           type="button"
           onclick={() => exitOverlay(true)}
-          class="cursor-pointer rounded-md bg-[#22C55E] px-2.5 py-1 text-[11px] font-semibold text-[#111214]"
+          class="cursor-pointer rounded-md bg-[#4cc38a] px-3 py-1 text-[12px] font-medium text-[#0e0f11]"
         >
           Mark pass
         </button>
         <button
           type="button"
           onclick={() => exitOverlay(false)}
-          class="cursor-pointer rounded-md bg-[#EF4444] px-2.5 py-1 text-[11px] font-semibold text-white"
+          class="cursor-pointer rounded-md bg-[#e5484d] px-3 py-1 text-[12px] font-medium text-white"
         >
           Mark issue
         </button>
         <button
           type="button"
           onclick={() => exitOverlay(null)}
-          class="cursor-pointer rounded-md border border-white/20 px-2 py-1 text-[11px] text-[#F4F4F5]"
+          class="cursor-pointer rounded-md border border-white/20 px-3 py-1 text-[12px] text-[#ededf0]"
         >
           Close
         </button>

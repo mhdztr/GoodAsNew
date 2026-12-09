@@ -9,62 +9,44 @@ import type { SystemReport, Verdict } from "./types";
 interface CardPalette {
   bg: string;
   surface: string;
-  elevated: string;
   border: string;
+  borderStrong: string;
   text: string;
   secondary: string;
   muted: string;
   green: string;
-  greenBg: string;
-  greenBd: string;
   yellow: string;
-  yellowBg: string;
-  yellowBd: string;
   red: string;
-  redBg: string;
-  redBd: string;
 }
 
 const DARK_PALETTE: CardPalette = {
-  bg: "#111214",
-  surface: "#181A1D",
-  elevated: "#202328",
-  border: "rgba(244, 244, 245, 0.10)",
-  text: "#F4F4F5",
+  bg: "#131417",
+  surface: "#191B1F",
+  border: "rgba(237, 237, 240, 0.09)",
+  borderStrong: "rgba(237, 237, 240, 0.18)",
+  text: "#EDEDF0",
   secondary: "#A1A1AA",
-  muted: "#71717A",
-  green: "#22C55E",
-  greenBg: "rgba(34, 197, 94, 0.12)",
-  greenBd: "rgba(34, 197, 94, 0.35)",
-  yellow: "#EAB308",
-  yellowBg: "rgba(234, 179, 8, 0.12)",
-  yellowBd: "rgba(234, 179, 8, 0.35)",
-  red: "#EF4444",
-  redBg: "rgba(239, 68, 68, 0.12)",
-  redBd: "rgba(239, 68, 68, 0.35)",
+  muted: "#7E808A",
+  green: "#4CC38A",
+  yellow: "#E5A93C",
+  red: "#E5484D",
 };
 
 const LIGHT_PALETTE: CardPalette = {
-  bg: "#F7F7F8",
+  bg: "#F6F5F2",
   surface: "#FFFFFF",
-  elevated: "#EFEFF1",
-  border: "rgba(24, 24, 27, 0.11)",
-  text: "#141416",
-  secondary: "#52525B",
-  muted: "#71717A",
+  border: "rgba(24, 23, 21, 0.10)",
+  borderStrong: "rgba(24, 23, 21, 0.20)",
+  text: "#171614",
+  secondary: "#54514B",
+  muted: "#706C64",
   green: "#15803D",
-  greenBg: "rgba(21, 128, 61, 0.10)",
-  greenBd: "rgba(21, 128, 61, 0.32)",
   yellow: "#A16207",
-  yellowBg: "rgba(161, 98, 7, 0.10)",
-  yellowBd: "rgba(161, 98, 7, 0.32)",
-  red: "#B91C1C",
-  redBg: "rgba(185, 28, 28, 0.10)",
-  redBd: "rgba(185, 28, 28, 0.32)",
+  red: "#DC2626",
 };
 
-const SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-const MONO = 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
+const SANS = '"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+const MONO = '"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
 
 function roundRect(
   ctx: CanvasRenderingContext2D,
@@ -119,28 +101,24 @@ export function renderListingCardCanvas(
   const pal = theme === "dark" ? DARK_PALETTE : LIGHT_PALETTE;
   const statusAccent =
     verdict.zone === "green" ? pal.green : verdict.zone === "yellow" ? pal.yellow : pal.red;
-  const statusBg =
-    verdict.zone === "green" ? pal.greenBg : verdict.zone === "yellow" ? pal.yellowBg : pal.redBg;
-  const statusBd =
-    verdict.zone === "green" ? pal.greenBd : verdict.zone === "yellow" ? pal.yellowBd : pal.redBd;
 
-  // Background
+  // Canvas background
   ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, width, height);
 
   const pad = 40;
   const innerW = width - pad * 2;
 
-  // Header row: emblem + GoodAsNew | Privacy Shield + Date
+  // Top bench header
   ctx.fillStyle = pal.surface;
-  ctx.strokeStyle = pal.border;
+  ctx.strokeStyle = pal.borderStrong;
   ctx.lineWidth = 1.5;
   roundRect(ctx, pad, 32, 32, 32, 8);
   ctx.fill();
   ctx.stroke();
 
   ctx.strokeStyle = pal.green;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.6;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.beginPath();
@@ -150,57 +128,87 @@ export function renderListingCardCanvas(
   ctx.stroke();
 
   ctx.fillStyle = pal.text;
-  ctx.font = `600 18px ${SANS}`;
+  ctx.font = `500 17px ${SANS}`;
   ctx.fillText("GoodAsNew", pad + 44, 54);
 
   const dateStr = report.collected_at.slice(0, 10);
   const privacyTxt = report.probe_meta.redacted
-    ? `Privacy Shield ON · ${dateStr}`
-    : `UNREDACTED · ${dateStr}`;
+    ? `Privacy shield ON · ${dateStr}`
+    : `Unredacted · ${dateStr}`;
   ctx.font = `500 13px ${MONO}`;
   ctx.fillStyle = pal.secondary;
   const privW = ctx.measureText(privacyTxt).width;
   ctx.fillText(privacyTxt, width - pad - privW, 53);
 
-  // Verdict Banner
-  const bannerY = 82;
-  const bannerH = 126;
-  ctx.fillStyle = statusBg;
-  ctx.strokeStyle = statusBd;
-  ctx.lineWidth = 1.5;
-  roundRect(ctx, pad, bannerY, innerW, bannerH, 14);
+  // Calibrated Verdict Header Strip
+  const bannerY = 84;
+  const bannerH = 128;
+  ctx.fillStyle = pal.surface;
+  ctx.strokeStyle = pal.border;
+  ctx.lineWidth = 1;
+  roundRect(ctx, pad, bannerY, innerW, bannerH, 12);
   ctx.fill();
   ctx.stroke();
 
-  // Left vertical status strip
+  // Status dot + Zone tag + Machine identity
   ctx.fillStyle = statusAccent;
-  roundRect(ctx, pad + 14, bannerY + 18, 5, bannerH - 36, 3);
+  ctx.beginPath();
+  ctx.arc(pad + 28, bannerY + 29, 4.5, 0, Math.PI * 2);
   ctx.fill();
 
-  const zoneText = `${verdict.zone.toUpperCase()} ZONE · SCORE ${verdict.score}/100`;
-  ctx.font = `600 12px ${MONO}`;
+  const zoneText = `${verdict.zone[0].toUpperCase()}${verdict.zone.slice(1)} zone`;
+  ctx.font = `500 13px ${MONO}`;
   ctx.fillStyle = statusAccent;
-  const zoneTextW = ctx.measureText(zoneText).width;
-  ctx.fillText(zoneText, pad + 34, bannerY + 34);
+  ctx.fillText(zoneText, pad + 42, bannerY + 34);
 
   const modelTitle = formatIdentityTitle(report.identity);
-  ctx.font = `600 14px ${MONO}`;
-  ctx.fillStyle = pal.text;
-  const modelMaxW = Math.max(120, innerW - 60 - zoneTextW - 24);
-  const clippedModelTitle = truncateToWidth(ctx, modelTitle, modelMaxW);
-  const modelW = ctx.measureText(clippedModelTitle).width;
-  ctx.fillText(clippedModelTitle, width - pad - 24 - modelW, bannerY + 34);
+  ctx.font = `500 13px ${MONO}`;
+  ctx.fillStyle = pal.muted;
+  const textAreaW = innerW - 180;
+  const clippedModel = truncateToWidth(ctx, `·  ${modelTitle}`, textAreaW - 140);
+  ctx.fillText(clippedModel, pad + 132, bannerY + 34);
 
-  ctx.font = `600 30px ${SANS}`;
+  ctx.font = `500 32px ${SANS}`;
   ctx.fillStyle = pal.text;
-  drawTruncatedText(ctx, verdict.headline, pad + 34, bannerY + 72, innerW - 60);
+  drawTruncatedText(ctx, verdict.headline, pad + 24, bannerY + 74, textAreaW);
 
-  ctx.font = `400 15px ${SANS}`;
+  ctx.font = `400 14px ${SANS}`;
   ctx.fillStyle = pal.secondary;
-  drawTruncatedText(ctx, verdict.summary, pad + 34, bannerY + 102, innerW - 60);
+  drawTruncatedText(ctx, verdict.summary, pad + 24, bannerY + 104, textAreaW);
+
+  // 24-tick radial score dial on right side of banner
+  const dialCx = width - pad - 74;
+  const dialCy = bannerY + bannerH / 2 + 4;
+  const ticks = 24;
+  const activeTicks = Math.round((Math.max(0, Math.min(100, verdict.score)) / 100) * ticks);
+  for (let i = 0; i < ticks; i++) {
+    const deg = -210 + (i / (ticks - 1)) * 240;
+    const rad = (deg * Math.PI) / 180;
+    const rIn = 34;
+    const rOut = 43;
+    ctx.beginPath();
+    ctx.moveTo(dialCx + Math.cos(rad) * rIn, dialCy + Math.sin(rad) * rIn);
+    ctx.lineTo(dialCx + Math.cos(rad) * rOut, dialCy + Math.sin(rad) * rOut);
+    ctx.strokeStyle = i < activeTicks ? statusAccent : pal.borderStrong;
+    ctx.lineWidth = i < activeTicks ? 2.4 : 1.5;
+    ctx.lineCap = "round";
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = pal.text;
+  ctx.font = `500 26px ${MONO}`;
+  const scoreTxt = `${verdict.score}`;
+  const scoreW = ctx.measureText(scoreTxt).width;
+  ctx.fillText(scoreTxt, dialCx - scoreW / 2, dialCy + 7);
+
+  ctx.fillStyle = pal.muted;
+  ctx.font = `400 11px ${MONO}`;
+  const denomTxt = "/100";
+  const denomW = ctx.measureText(denomTxt).width;
+  ctx.fillText(denomTxt, dialCx - denomW / 2, dialCy + 23);
 
   // 2x3 Hardware & Health Grid
-  const gridY = 228;
+  const gridY = 232;
   const cols = 3;
   const gap = 16;
   const cellW = (innerW - gap * (cols - 1)) / cols;
@@ -242,7 +250,7 @@ export function renderListingCardCanvas(
   const dispGpuVal = gpuFault
     ? `GPU Fault (Code ${gpuFault.error_code ?? "?"})`
     : primaryDisp?.resolution_px
-      ? `${primaryDisp.resolution_px[0]}x${primaryDisp.resolution_px[1]}${primaryDisp.refresh_hz ? ` @${primaryDisp.refresh_hz.toFixed(0)}Hz` : ""}`
+      ? `${primaryDisp.resolution_px[0]}x${primaryDisp.resolution_px[1]}${primaryDisp.refresh_hz ? ` @${primaryDisp.refresh_hz.toFixed(0)} Hz` : ""}`
       : report.gpus[0]?.name ?? "Display / GPU";
   const gpuNames = report.gpus.map((g) => g.name).filter(Boolean).join(" + ");
   const dispGpuSegments = [primaryDisp?.panel_model_id, gpuNames].filter(
@@ -293,11 +301,11 @@ export function renderListingCardCanvas(
     ctx.fill();
     ctx.stroke();
 
-    ctx.font = `500 13px ${SANS}`;
+    ctx.font = `400 13px ${SANS}`;
     ctx.fillStyle = pal.muted;
     ctx.fillText(cell.label, x + 20, y + 32);
 
-    ctx.font = `600 21px ${MONO}`;
+    ctx.font = `500 21px ${MONO}`;
     ctx.fillStyle = cell.color;
     drawTruncatedText(ctx, cell.val, x + 20, y + 76, cellW - 40);
 
@@ -306,19 +314,19 @@ export function renderListingCardCanvas(
     drawTruncatedText(ctx, cell.sub, x + 20, y + 114, cellW - 40);
   });
 
-  // Physical Meetup Checklist Bar (if recorded)
+  // Physical Meetup Checklist Bar
   const chk = report.physical_checklist;
-  const barY = 556;
+  const barY = 560;
   ctx.fillStyle = pal.surface;
   ctx.strokeStyle = pal.border;
   ctx.lineWidth = 1;
-  roundRect(ctx, pad, barY, innerW, 56, 10);
+  roundRect(ctx, pad, barY, innerW, 56, 12);
   ctx.fill();
   ctx.stroke();
 
-  ctx.font = `500 13px ${SANS}`;
+  ctx.font = `400 13px ${SANS}`;
   ctx.fillStyle = pal.muted;
-  ctx.fillText("Physical meetup checks", pad + 18, barY + 33);
+  ctx.fillText("Physical meetup checks", pad + 20, barY + 33);
 
   let chkSummary = "Not recorded on this machine yet";
   if (chk) {
@@ -342,7 +350,7 @@ export function renderListingCardCanvas(
   }
   ctx.font = `500 13px ${MONO}`;
   ctx.fillStyle = pal.text;
-  drawTruncatedText(ctx, chkSummary, pad + 188, barY + 33, innerW - 210);
+  drawTruncatedText(ctx, chkSummary, pad + 196, barY + 33, innerW - 216);
 
   // Footer
   ctx.font = `400 12px ${MONO}`;

@@ -1,19 +1,5 @@
 <script lang="ts">
-  import {
-    AlertTriangle,
-    Battery,
-    BatteryCharging,
-    CheckCircle2,
-    Cpu,
-    HardDrive,
-    Info,
-    Lock,
-    MemoryStick,
-    Monitor,
-    ShieldAlert,
-    ShieldCheck,
-    Wifi,
-  } from "lucide-svelte";
+  import { Lock } from "lucide-svelte";
   import {
     formatBytes,
     formatFixability,
@@ -21,6 +7,7 @@
     formatMwh,
     formatStorageCapacity,
     formatTbw,
+    plural,
   } from "../format";
   import type { FindingSeverity, SystemReport, Verdict } from "../types";
 
@@ -62,65 +49,68 @@
     return "var(--status-red)";
   });
 
+  // 10 discrete cells for the physical battery pack schematic
+  const batteryCells = $derived.by(() => {
+    const filled = batteryPct !== null ? Math.round((batteryPct / 100) * 10) : 0;
+    return Array.from({ length: 10 }, (_, idx) => idx < filled);
+  });
+
   const freeStorageBays = $derived(
     report.expansion_slots.filter(
       (s) => s.available && (s.slot_type === "m2_nvme" || s.slot_type === "sata_25"),
     ),
   );
+
+  const PIN_COUNT = 22;
 </script>
 
-<div class="flex flex-col gap-5">
-  <!-- Row 1: Asymmetric 2:1 (Findings & Leverage | Battery + Security) -->
-  <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-    <section
-      class="flex flex-col gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 lg:col-span-2"
-    >
-      <div class="flex items-center justify-between gap-2">
-        <h3 class="text-sm font-semibold text-[var(--text-primary)]">
+<div class="flex flex-col gap-8">
+  <!-- Band 1: Asymmetric Typographic Findings Ledger (left) + Unified Power & Ownership Plate (right) -->
+  <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+    <section class="flex flex-col lg:col-span-7">
+      <div class="flex items-baseline justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
+        <h2 class="text-[15px] font-medium text-[var(--text-primary)]">
           Findings &amp; negotiation notes
-        </h3>
-        <span class="mono-telemetry text-xs text-[var(--text-muted)]">
-          {verdict.findings.length} checkpoint(s)
+        </h2>
+        <span class="mono-telemetry text-[12px] text-[var(--text-muted)]">
+          {plural(verdict.findings.length, "checkpoint")}
         </span>
       </div>
 
       {#if verdict.findings.length === 0}
-        <p class="text-sm text-[var(--text-secondary)]">No findings recorded for this scan.</p>
+        <p class="py-4 text-[14px] text-[var(--text-secondary)]">
+          No findings recorded for this scan
+        </p>
       {:else}
         <ul class="divide-y divide-[var(--border-hairline)]">
           {#each verdict.findings as finding (finding.id + finding.title)}
             {@const fixLabel = formatFixability(finding.fixability)}
-            <li class="flex items-start gap-3 py-3 first:pt-1 last:pb-0">
-              <div class="mt-0.5 flex w-5 shrink-0 justify-center">
-                {#if finding.severity === "critical"}
-                  <ShieldAlert size={16} strokeWidth={1.5} style="color: {severityColor(finding.severity)};" />
-                {:else if finding.severity === "warning"}
-                  <AlertTriangle size={16} strokeWidth={1.5} style="color: {severityColor(finding.severity)};" />
-                {:else if finding.severity === "positive"}
-                  <CheckCircle2 size={16} strokeWidth={1.5} style="color: {severityColor(finding.severity)};" />
-                {:else}
-                  <Info size={16} strokeWidth={1.5} style="color: {severityColor(finding.severity)};" />
-                {/if}
+            <li class="flex items-start gap-3 py-4">
+              <div class="flex w-5 shrink-0 justify-center pt-1.5">
+                <span
+                  class="h-2 w-2 rounded-full"
+                  style="background: {severityColor(finding.severity)};"
+                ></span>
               </div>
 
               <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-sm font-medium text-[var(--text-primary)]">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <span class="text-[14px] font-medium text-[var(--text-primary)]">
                     {finding.title}
                   </span>
                   {#if fixLabel}
-                    <span
-                      class="mono-telemetry rounded border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)]"
-                    >
+                    <span class="mono-telemetry text-[12px] text-[var(--text-muted)]">
                       {fixLabel}
                     </span>
                   {/if}
                 </div>
-                <p class="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                <p class="mt-1 text-[14px] leading-[1.5] text-[var(--text-secondary)]">
                   {finding.detail}
                 </p>
                 {#if finding.leverage_note}
-                  <p class="mt-1 text-xs font-medium text-[var(--text-primary)]">
+                  <p
+                    class="mt-2 border-l-2 border-[var(--border-strong)] pl-3 text-[13px] font-medium text-[var(--text-primary)]"
+                  >
                     {finding.leverage_note}
                   </p>
                 {/if}
@@ -131,62 +121,62 @@
       {/if}
     </section>
 
-    <div class="flex flex-col gap-4">
-      <!-- Battery & Power Card -->
-      <section
-        class="flex flex-col gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
-      >
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 text-[var(--text-secondary)]">
-            {#if report.battery?.status === "charging"}
-              <BatteryCharging size={16} strokeWidth={1.5} />
-            {:else}
-              <Battery size={16} strokeWidth={1.5} />
-            {/if}
-            <h3 class="text-sm font-semibold text-[var(--text-primary)]">Battery &amp; power</h3>
-          </div>
+    <!-- Right: Single Bench Plate (Battery Cell Pack + Ownership & Locks) -->
+    <section class="bench-plate flex flex-col gap-6 self-start rounded-xl p-6 lg:col-span-5">
+      <!-- Battery Pack -->
+      <div class="flex flex-col gap-4">
+        <div class="flex items-baseline justify-between gap-2">
+          <h2 class="text-[14px] font-medium text-[var(--text-primary)]">Battery &amp; power</h2>
           <button
             type="button"
             onclick={() => onOpenDeepDive("battery")}
-            class="cursor-pointer text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            class="cursor-pointer text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
             Details
           </button>
         </div>
 
         {#if !report.battery}
-          <p class="text-xs text-[var(--text-secondary)]">
-            No internal battery reported (AC-powered / desktop chassis).
+          <p class="text-[13px] text-[var(--text-secondary)]">
+            No internal battery reported (AC-powered or desktop chassis)
           </p>
         {:else if !report.battery.present}
-          <p class="text-sm font-medium" style="color: var(--status-yellow);">
+          <p class="text-[14px] font-medium" style="color: var(--status-yellow);">
             Battery missing or disconnected
           </p>
-          <p class="text-xs text-[var(--text-secondary)]">
-            Check the internal battery connector and charging rail.
+          <p class="text-[13px] text-[var(--text-secondary)]">
+            Inspect the internal battery connector and charging rail.
           </p>
         {:else}
           <div class="flex items-baseline justify-between gap-2">
-            <span class="mono-telemetry text-2xl font-semibold text-[var(--text-primary)]">
+            <span class="mono-telemetry text-[30px] leading-none font-medium text-[var(--text-primary)]">
               {batteryPct !== null ? `${batteryPct.toFixed(1)}%` : "Unknown"}
             </span>
-            <span class="mono-telemetry text-xs text-[var(--text-secondary)]">
+            <span class="mono-telemetry text-[13px] text-[var(--text-secondary)]">
               {report.battery.cycle_count !== null
-                ? `${report.battery.cycle_count} cycles`
+                ? plural(report.battery.cycle_count, "cycle")
                 : "Cycles unverified"}
             </span>
           </div>
 
-          {#if batteryPct !== null}
-            <div class="h-2 w-full overflow-hidden rounded bg-[var(--bg-elevated)]">
-              <div
-                class="bar-fill h-full rounded"
-                style="width: {batteryPct}%; background: {batteryColor};"
-              ></div>
+          <!-- Physical 10-cell battery pack schematic -->
+          <div class="flex items-center gap-1" aria-label="Battery cell pack capacity visualization">
+            <div
+              class="flex flex-1 gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-1"
+            >
+              {#each batteryCells as active, idx (idx)}
+                <div
+                  class="h-5 flex-1 rounded"
+                  style={active
+                    ? `background: ${batteryColor};`
+                    : "background: var(--bg-raised); opacity: 0.45;"}
+                ></div>
+              {/each}
             </div>
-          {/if}
+            <div class="h-4 w-1 rounded-r bg-[var(--border-strong)]"></div>
+          </div>
 
-          <dl class="grid grid-cols-2 gap-x-3 gap-y-1.5 pt-1 text-xs">
+          <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px]">
             <dt class="text-[var(--text-muted)]">Capacity</dt>
             <dd class="mono-telemetry text-right text-[var(--text-primary)]">
               {formatMwh(report.battery.full_charge_capacity_mwh)} / {formatMwh(
@@ -206,9 +196,9 @@
               <dt class="text-[var(--text-muted)]">AC adapter</dt>
               <dd class="mono-telemetry text-right text-[var(--text-secondary)]">
                 {#if report.adapter.connected}
-                  {report.adapter.wattage_w ? `${report.adapter.wattage_w}W connected` : "Connected"}
+                  {report.adapter.wattage_w ? `${report.adapter.wattage_w} W connected` : "Connected"}
                   {#if report.adapter.expected_wattage_w}
-                    / {report.adapter.expected_wattage_w}W
+                    / {report.adapter.expected_wattage_w} W
                   {/if}
                 {:else}
                   Unplugged
@@ -217,27 +207,22 @@
             {/if}
           </dl>
         {/if}
-      </section>
+      </div>
 
-      <!-- Ownership & Security Card -->
-      <section
-        class="flex flex-col gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
-      >
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 text-[var(--text-secondary)]">
-            <ShieldCheck size={16} strokeWidth={1.5} />
-            <h3 class="text-sm font-semibold text-[var(--text-primary)]">Ownership &amp; locks</h3>
-          </div>
+      <!-- Ownership & Locks -->
+      <div class="flex flex-col gap-3 border-t border-[var(--border-hairline)] pt-6">
+        <div class="flex items-baseline justify-between gap-2">
+          <h2 class="text-[14px] font-medium text-[var(--text-primary)]">Ownership &amp; locks</h2>
           <button
             type="button"
             onclick={() => onOpenDeepDive("security")}
-            class="cursor-pointer text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            class="cursor-pointer text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
             Details
           </button>
         </div>
 
-        <dl class="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px]">
           <dt class="text-[var(--text-muted)]">MDM / Autopilot / DEP</dt>
           <dd
             class="mono-telemetry text-right font-medium"
@@ -273,7 +258,7 @@
               ? "SB on"
               : report.security.secure_boot === false
                 ? "SB off"
-                : "SB ?"}
+                : "SB unknown"}
           </dd>
 
           <dt class="text-[var(--text-muted)]">Disk encryption</dt>
@@ -285,49 +270,47 @@
                 : "Unverified"}
           </dd>
         </dl>
-      </section>
-    </div>
+      </div>
+    </section>
   </div>
 
-  <!-- Row 2: Hero Moment #2 — Memory & Storage Slot Map -->
-  <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-    <!-- Memory & Slot Map -->
-    <section
-      class="flex flex-col gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
-    >
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 text-[var(--text-secondary)]">
-          <MemoryStick size={16} strokeWidth={1.5} />
-          <h3 class="text-sm font-semibold text-[var(--text-primary)]">Memory &amp; slot map</h3>
-        </div>
+  <!-- Band 2: Physical Memory PCB Map & Storage Bays -->
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <!-- Memory PCB Slot Schematic -->
+    <section class="bench-plate flex flex-col gap-4 rounded-xl p-6">
+      <div class="flex items-baseline justify-between gap-2">
+        <h2 class="text-[14px] font-medium text-[var(--text-primary)]">Memory &amp; slot map</h2>
         <button
           type="button"
           onclick={() => onOpenDeepDive("memory")}
-          class="cursor-pointer text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+          class="cursor-pointer text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
         >
           Details
         </button>
       </div>
 
       <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <div class="mono-telemetry text-xl font-semibold text-[var(--text-primary)]">
+        <div class="mono-telemetry text-[28px] leading-none font-medium text-[var(--text-primary)]">
           {formatBytes(report.memory.total_bytes)}
           {#if report.memory.memory_type}
-            <span class="text-sm font-normal text-[var(--text-secondary)]">
+            <span class="text-[14px] font-normal text-[var(--text-secondary)]">
               {report.memory.memory_type}{report.memory.speed_mts
                 ? `-${report.memory.speed_mts}`
                 : ""}
             </span>
           {/if}
         </div>
-        <span class="mono-telemetry text-xs text-[var(--text-secondary)]">
+        <span class="mono-telemetry text-[12px] text-[var(--text-secondary)]">
           {#if report.memory.is_soldered_only}
             Soldered · 0 free slots
           {:else if report.memory.total_slots !== null && report.memory.occupied_slots !== null}
-            {report.memory.occupied_slots}/{report.memory.total_slots} slots used ({report.memory
-              .free_slots ?? Math.max(0, report.memory.total_slots - report.memory.occupied_slots)} free)
+            {report.memory.occupied_slots}/{report.memory.total_slots} slots · {plural(
+              report.memory.free_slots ?? Math.max(0, report.memory.total_slots - report.memory.occupied_slots),
+              "free",
+              "free",
+            )}
           {:else if isFieldLocked("memory")}
-            Slot map locked (elevate)
+            Slot map locked
           {:else}
             {report.memory.channel_mode ?? "Channel unknown"}
           {/if}
@@ -335,80 +318,112 @@
       </div>
 
       {#if report.memory.slots.length > 0}
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {#each report.memory.slots as slot (slot.locator)}
-            <div
-              class="flex flex-col gap-1 rounded-lg border px-3 py-2.5 {slot.populated
-                ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)]'
-                : 'border-dashed border-[var(--status-green-border)] bg-[var(--status-green-tint)]'}"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <span class="mono-telemetry text-xs font-medium text-[var(--text-primary)]">
-                  {slot.locator}
-                </span>
-                <span class="mono-telemetry text-xs text-[var(--text-secondary)]">
-                  {slot.populated ? formatBytes(slot.capacity_bytes) : "Empty"}
-                </span>
-              </div>
-              <p class="mono-telemetry truncate text-[11px] text-[var(--text-muted)]">
-                {#if slot.populated}
+            {#if slot.populated}
+              <!-- Rendered occupied SODIMM PCB strip -->
+              <div
+                class="flex flex-col justify-between gap-3 rounded-lg border px-3 pt-3 pb-1"
+                style="background: var(--pcb-surface); border-color: var(--pcb-border);"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="mono-telemetry text-[12px] font-medium text-[var(--text-primary)]">
+                    {slot.locator}
+                  </span>
+                  <span class="mono-telemetry text-[13px] font-medium text-[var(--text-primary)]">
+                    {formatBytes(slot.capacity_bytes)}
+                  </span>
+                </div>
+
+                <!-- DRAM IC dies -->
+                <div class="grid grid-cols-4 gap-1" aria-hidden="true">
+                  {#each [0, 1, 2, 3] as ic (ic)}
+                    <div
+                      class="h-3 rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-raised)]"
+                    ></div>
+                  {/each}
+                </div>
+
+                <p class="mono-telemetry truncate text-[11px] text-[var(--text-muted)]">
                   {slot.form_factor ?? "DIMM"}
                   {slot.manufacturer ? ` · ${slot.manufacturer}` : ""}
-                  {slot.part_number ? ` · ${slot.part_number}` : ""}
-                {:else}
-                  Open {slot.form_factor ?? "SODIMM"} upgrade slot
-                {/if}
-              </p>
-            </div>
+                </p>
+
+                <!-- Gold edge connector pins with center notch -->
+                <div class="flex items-center gap-[2px] pt-1" aria-hidden="true">
+                  {#each Array(PIN_COUNT) as _, pinIdx (pinIdx)}
+                    {#if pinIdx === 12}
+                      <span class="w-1.5"></span>
+                    {:else}
+                      <span
+                        class="h-1 flex-1 rounded-t-[1px]"
+                        style="background: var(--pcb-pin); opacity: 0.7;"
+                      ></span>
+                    {/if}
+                  {/each}
+                </div>
+              </div>
+            {:else}
+              <!-- Open upgrade slot -->
+              <div
+                class="flex flex-col justify-between gap-2 rounded-lg border border-dashed border-[var(--status-green-border)] bg-[var(--status-green-tint)] p-3"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="mono-telemetry text-[12px] font-medium text-[var(--text-primary)]">
+                    {slot.locator}
+                  </span>
+                  <span class="mono-telemetry text-[12px]" style="color: var(--status-green);">
+                    Empty
+                  </span>
+                </div>
+                <p class="mono-telemetry text-[12px] text-[var(--text-secondary)]">
+                  Open {slot.form_factor ?? "SODIMM"} bay
+                </p>
+              </div>
+            {/if}
           {/each}
         </div>
       {:else if report.memory.is_soldered_only}
         <div
-          class="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-xs text-[var(--text-secondary)]"
+          class="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-[13px] text-[var(--text-secondary)]"
         >
-          Memory is soldered on board ({report.memory.channel_mode ?? "Unified"}); capacity cannot be
-          expanded later.
+          Memory is soldered on board ({report.memory.channel_mode ?? "Unified"}) and cannot be upgraded
         </div>
       {:else if isFieldLocked("memory")}
         <div
-          class="flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-xs text-[var(--text-muted)]"
+          class="flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-[13px] text-[var(--text-muted)]"
         >
-          <Lock size={14} strokeWidth={1.5} />
-          <span>Per-slot SMBIOS DIMM breakdown requires elevated scan.</span>
+          <Lock size={16} strokeWidth={1.5} />
+          <span>Per-slot SMBIOS DIMM map requires elevated scan</span>
         </div>
       {/if}
 
       {#if report.memory.max_capacity_bytes}
-        <p class="mono-telemetry text-xs text-[var(--text-muted)]">
-          Platform max supported: {formatBytes(report.memory.max_capacity_bytes)}
+        <p class="mono-telemetry text-[12px] text-[var(--text-muted)]">
+          Platform ceiling {formatBytes(report.memory.max_capacity_bytes)}
         </p>
       {/if}
     </section>
 
     <!-- Storage & Expansion Bays -->
-    <section
-      class="flex flex-col gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
-    >
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 text-[var(--text-secondary)]">
-          <HardDrive size={16} strokeWidth={1.5} />
-          <h3 class="text-sm font-semibold text-[var(--text-primary)]">
-            Storage &amp; expansion bays
-          </h3>
-        </div>
+    <section class="bench-plate flex flex-col gap-4 rounded-xl p-6">
+      <div class="flex items-baseline justify-between gap-2">
+        <h2 class="text-[14px] font-medium text-[var(--text-primary)]">
+          Storage &amp; expansion bays
+        </h2>
         <button
           type="button"
           onclick={() => onOpenDeepDive("storage")}
-          class="cursor-pointer text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+          class="cursor-pointer text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
         >
           Details
         </button>
       </div>
 
       {#if report.storage.length === 0}
-        <p class="text-xs text-[var(--text-secondary)]">No internal storage drives detected.</p>
+        <p class="text-[13px] text-[var(--text-secondary)]">No internal storage drives detected</p>
       {:else}
-        <div class="flex flex-col gap-2.5">
+        <div class="flex flex-col divide-y divide-[var(--border-hairline)]">
           {#each report.storage as drive (drive.device_id)}
             {@const life = drive.smart?.remaining_life_percent}
             {@const lifeColor =
@@ -419,14 +434,12 @@
                   : life > 10
                     ? "var(--status-yellow)"
                     : "var(--status-red)"}
-            <div
-              class="flex flex-col gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-3"
-            >
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="truncate text-xs font-medium text-[var(--text-primary)]">
+            <div class="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <span class="truncate text-[14px] font-medium text-[var(--text-primary)]">
                   {drive.model}
                 </span>
-                <span class="mono-telemetry text-xs text-[var(--text-secondary)]">
+                <span class="mono-telemetry text-[13px] text-[var(--text-secondary)]">
                   {formatStorageCapacity(drive.capacity_bytes)} · {drive.protocol.toUpperCase()}
                   {#if drive.pcie_gen}
                     Gen{drive.pcie_gen}
@@ -439,19 +452,19 @@
 
               {#if life !== null && life !== undefined}
                 <div class="flex items-center gap-3">
-                  <div class="h-1.5 flex-1 overflow-hidden rounded bg-[var(--bg-elevated)]">
+                  <div class="h-1.5 flex-1 overflow-hidden rounded bg-[var(--bg-raised)]">
                     <div
-                      class="bar-fill h-full rounded"
-                      style="width: {Math.max(2, Math.min(100, life))}%; background: {lifeColor};"
+                      class="bar-fill h-full w-full rounded"
+                      style="transform: scaleX({Math.max(0.02, Math.min(1, life / 100))}); background: {lifeColor};"
                     ></div>
                   </div>
-                  <span class="mono-telemetry text-xs font-medium" style="color: {lifeColor};">
-                    {life}% life left
+                  <span class="mono-telemetry text-[12px] font-medium" style="color: {lifeColor};">
+                    {life}% left
                   </span>
                 </div>
               {/if}
 
-              <div class="mono-telemetry flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[var(--text-muted)]">
+              <div class="mono-telemetry flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-[var(--text-muted)]">
                 {#if drive.smart?.total_bytes_written !== null && drive.smart?.total_bytes_written !== undefined}
                   <span>{formatTbw(drive.smart.total_bytes_written)}</span>
                 {/if}
@@ -466,8 +479,8 @@
                 {/if}
                 {#if isFieldLocked(`storage.${drive.device_id.replace("/dev/", "")}`)}
                   <span class="inline-flex items-center gap-1">
-                    <Lock size={11} strokeWidth={1.5} />
-                    SMART wear locked (elevate)
+                    <Lock size={16} strokeWidth={1.5} />
+                    <span>SMART wear locked</span>
                   </span>
                 {/if}
               </div>
@@ -478,12 +491,12 @@
 
       {#if freeStorageBays.length > 0}
         <div
-          class="flex items-center justify-between rounded-lg border border-dashed border-[var(--status-green-border)] bg-[var(--status-green-tint)] px-3 py-2 text-xs"
+          class="mt-auto flex items-center justify-between gap-2 rounded-lg border border-dashed border-[var(--status-green-border)] bg-[var(--status-green-tint)] px-3 py-2 text-[13px]"
         >
           <span class="font-medium text-[var(--text-primary)]">
-            {freeStorageBays.length} open storage slot(s)
+            {plural(freeStorageBays.length, "open storage bay")}
           </span>
-          <span class="mono-telemetry text-[var(--text-secondary)]">
+          <span class="mono-telemetry text-[12px] text-[var(--text-secondary)]">
             {freeStorageBays.map((b) => b.name).join(", ")}
           </span>
         </div>
@@ -491,87 +504,90 @@
     </section>
   </div>
 
-  <!-- Row 3: Compact 4-Column Platform Summary Strip -->
+  <!-- Band 3: Flat Ruled Platform Ledger (no card container) -->
   <section
-    class="grid grid-cols-1 divide-y divide-[var(--border-hairline)] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4"
+    class="grid grid-cols-1 gap-6 border-y border-[var(--border-hairline)] py-6 sm:grid-cols-2 lg:grid-cols-4"
   >
-    <div class="flex flex-col gap-1 p-4">
-      <div class="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-        <Cpu size={14} strokeWidth={1.5} />
-        <span>Processor &amp; thermals</span>
-      </div>
-      <p class="truncate text-xs font-medium text-[var(--text-primary)]">
+    <button
+      type="button"
+      onclick={() => onOpenDeepDive("cpu")}
+      class="flex cursor-pointer flex-col gap-1 text-left hover:opacity-80"
+    >
+      <span class="text-[12px] text-[var(--text-muted)]">Processor</span>
+      <span class="truncate text-[14px] font-medium text-[var(--text-primary)]">
         {report.cpu.model ?? "Unknown CPU"}
-      </p>
-      <p class="mono-telemetry text-[11px] text-[var(--text-secondary)]">
+      </span>
+      <span class="mono-telemetry text-[12px] text-[var(--text-secondary)]">
         {report.cpu.physical_cores ?? "?"}C / {report.cpu.logical_threads ?? "?"}T
         {#if report.thermals.cpu_temp_c !== null}
           · {report.thermals.cpu_temp_c.toFixed(0)}°C idle
         {/if}
-      </p>
-    </div>
+      </span>
+    </button>
 
-    <div class="flex flex-col gap-1 p-4">
-      <div class="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-        <Monitor size={14} strokeWidth={1.5} />
-        <span>Graphics</span>
-      </div>
+    <button
+      type="button"
+      onclick={() => onOpenDeepDive("gpu")}
+      class="flex cursor-pointer flex-col gap-1 text-left hover:opacity-80"
+    >
+      <span class="text-[12px] text-[var(--text-muted)]">Graphics</span>
       {#if report.gpus.length === 0}
-        <p class="text-xs text-[var(--text-secondary)]">None detected</p>
+        <span class="text-[14px] text-[var(--text-secondary)]">None detected</span>
       {:else}
-        <p class="truncate text-xs font-medium text-[var(--text-primary)]">
+        <span class="truncate text-[14px] font-medium text-[var(--text-primary)]">
           {report.gpus.map((g) => g.name).join(" + ")}
-        </p>
-        <p
-          class="mono-telemetry text-[11px]"
+        </span>
+        <span
+          class="mono-telemetry text-[12px]"
           style={report.gpus.some((g) => !g.healthy)
             ? "color: var(--status-red);"
             : "color: var(--text-secondary);"}
         >
           {report.gpus.some((g) => !g.healthy)
-            ? `Fault detected (Code ${report.gpus.find((g) => !g.healthy)?.error_code ?? "?"})`
-            : `${report.gpus.length} GPU(s) healthy`}
-        </p>
+            ? `Fault (Code ${report.gpus.find((g) => !g.healthy)?.error_code ?? "?"})`
+            : `${plural(report.gpus.length, "GPU")} healthy`}
+        </span>
       {/if}
-    </div>
+    </button>
 
-    <div class="flex flex-col gap-1 p-4">
-      <div class="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-        <Monitor size={14} strokeWidth={1.5} />
-        <span>Display (EDID)</span>
-      </div>
+    <button
+      type="button"
+      onclick={() => onOpenDeepDive("display")}
+      class="flex cursor-pointer flex-col gap-1 text-left hover:opacity-80"
+    >
+      <span class="text-[12px] text-[var(--text-muted)]">Display (EDID)</span>
       {#if report.displays.length === 0}
-        <p class="text-xs text-[var(--text-secondary)]">None detected</p>
+        <span class="text-[14px] text-[var(--text-secondary)]">None detected</span>
       {:else}
         {@const primary = report.displays.find((d) => d.is_internal) ?? report.displays[0]}
-        <p class="mono-telemetry truncate text-xs font-medium text-[var(--text-primary)]">
+        <span class="mono-telemetry truncate text-[14px] font-medium text-[var(--text-primary)]">
           {primary.panel_model_id ?? primary.name}
-        </p>
-        <p class="mono-telemetry text-[11px] text-[var(--text-secondary)]">
+        </span>
+        <span class="mono-telemetry text-[12px] text-[var(--text-secondary)]">
           {primary.resolution_px
             ? `${primary.resolution_px[0]}x${primary.resolution_px[1]}`
-            : "Res ?"}
-          {primary.refresh_hz ? ` @${primary.refresh_hz.toFixed(0)}Hz` : ""}
+            : "Resolution unknown"}
+          {primary.refresh_hz ? ` @ ${primary.refresh_hz.toFixed(0)} Hz` : ""}
           {primary.bit_depth ? ` · ${primary.bit_depth}-bit` : ""}
-        </p>
+        </span>
       {/if}
-    </div>
+    </button>
 
-    <div class="flex flex-col gap-1 p-4">
-      <div class="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-        <Wifi size={14} strokeWidth={1.5} />
-        <span>Connectivity</span>
-      </div>
-      <p class="truncate text-xs font-medium text-[var(--text-primary)]">
+    <button
+      type="button"
+      onclick={() => onOpenDeepDive("network")}
+      class="flex cursor-pointer flex-col gap-1 text-left hover:opacity-80"
+    >
+      <span class="text-[12px] text-[var(--text-muted)]">Connectivity</span>
+      <span class="truncate text-[14px] font-medium text-[var(--text-primary)]">
         {report.network.wifi_adapter ?? report.network.ethernet_adapter ?? "No NIC detected"}
-      </p>
-      <p class="mono-telemetry text-[11px] text-[var(--text-secondary)]">
-        {report.network.wifi_standard ?? "Wi-Fi standard unverified"}
+      </span>
+      <span class="mono-telemetry text-[12px] text-[var(--text-secondary)]">
+        {report.network.wifi_standard ?? "Standard unverified"}
         {report.network.mac_addresses.length > 0
           ? ` · ${report.network.mac_addresses[0]}`
           : ""}
-      </p>
-    </div>
+      </span>
+    </button>
   </section>
 </div>
-

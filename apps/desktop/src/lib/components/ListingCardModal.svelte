@@ -64,7 +64,7 @@
 <svelte:window onkeydown={handleWindowKeydown} />
 
 <div
-  class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+  class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6"
   role="dialog"
   aria-modal="true"
   aria-labelledby="listing-card-title"
@@ -77,17 +77,17 @@
   }}
 >
   <div
-    class="flex w-full max-w-[920px] flex-col gap-4 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5"
+    class="bench-plate flex w-full max-w-[920px] flex-col gap-4 rounded-xl border-[var(--border-strong)] p-6"
   >
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h3 id="listing-card-title" class="text-sm font-semibold text-[var(--text-primary)]">
-          Marketplace listing card (1200 x 675 PNG)
-        </h3>
-        <p class="text-xs text-[var(--text-muted)]">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="flex flex-col gap-1">
+        <h2 id="listing-card-title" class="text-[15px] font-medium text-[var(--text-primary)]">
+          Marketplace listing card
+        </h2>
+        <p class="text-[13px] text-[var(--text-muted)]">
           {report.probe_meta.redacted
-            ? "Privacy Shield active — serials and MACs are masked on this card"
-            : "Unredacted — toggle Privacy Shield on before posting publicly"}
+            ? "Privacy shield active — serials and MAC addresses are masked"
+            : "Unredacted — enable privacy shield before posting publicly"}
         </p>
       </div>
 
@@ -95,30 +95,30 @@
         <button
           type="button"
           onclick={() => (cardThemeOverride = cardTheme === "dark" ? "light" : "dark")}
-          class="pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          class="pressable inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
         >
           {#if cardTheme === "dark"}
-            <Sun size={14} strokeWidth={1.5} />
-            <span>Light card</span>
+            <Sun size={16} strokeWidth={1.5} />
+            <span>Light sheet</span>
           {:else}
-            <Moon size={14} strokeWidth={1.5} />
-            <span>Dark card</span>
+            <Moon size={16} strokeWidth={1.5} />
+            <span>Dark bench</span>
           {/if}
         </button>
 
         <button
           type="button"
           onclick={handleCopyPng}
-          class="pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+          class="pressable inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 text-[13px] font-medium text-[var(--text-primary)]"
         >
           {#if copyStatus === "copied"}
-            <Check size={14} strokeWidth={1.5} style="color: var(--status-green);" />
-            <span>Copied PNG</span>
+            <Check size={16} strokeWidth={1.5} style="color: var(--status-green);" />
+            <span>Copied</span>
           {:else if copyStatus === "unsupported"}
-            <Copy size={14} strokeWidth={1.5} />
+            <Copy size={16} strokeWidth={1.5} />
             <span>Use Download</span>
           {:else}
-            <Copy size={14} strokeWidth={1.5} />
+            <Copy size={16} strokeWidth={1.5} />
             <span>Copy PNG</span>
           {/if}
         </button>
@@ -126,9 +126,9 @@
         <button
           type="button"
           onclick={handleDownload}
-          class="pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--accent-btn-bg)] px-3 text-xs font-medium text-[var(--accent-btn-fg)] hover:opacity-90"
+          class="pressable inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-[var(--accent-btn-bg)] px-4 text-[13px] font-medium text-[var(--accent-btn-fg)] hover:opacity-90"
         >
-          <Download size={14} strokeWidth={1.5} />
+          <Download size={16} strokeWidth={1.5} />
           <span>Download PNG</span>
         </button>
 
@@ -136,15 +136,15 @@
           type="button"
           onclick={onClose}
           aria-label="Close listing card preview"
-          class="pressable inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          class="pressable inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
         >
-          <X size={15} strokeWidth={1.5} />
+          <X size={16} strokeWidth={1.5} />
         </button>
       </div>
     </div>
 
     {#if previewUrl}
-      <div class="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+      <div class="overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
         <img
           src={previewUrl}
           alt="Generated marketplace listing summary card"

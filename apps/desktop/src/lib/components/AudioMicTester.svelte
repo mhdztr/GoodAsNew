@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
-  import { AlertTriangle, CheckCircle2, Mic, MicOff, Volume2 } from "lucide-svelte";
+  import { AlertTriangle, CheckCircle2, Mic, MicOff } from "lucide-svelte";
 
   interface Props {
     status: boolean | null;
@@ -117,36 +117,33 @@
   });
 </script>
 
-<section
-  class="flex flex-col gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
->
+<section class="bench-plate flex flex-col gap-4 rounded-xl p-6">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <div class="flex items-center gap-2">
-      <Volume2 size={16} strokeWidth={1.5} class="text-[var(--text-secondary)]" />
-      <h3 class="text-sm font-semibold text-[var(--text-primary)]">Audio &amp; microphone check</h3>
-    </div>
+    <h2 class="text-[14px] font-medium text-[var(--text-primary)]">
+      Audio &amp; microphone check
+    </h2>
 
-    <div class="flex items-center gap-1.5">
+    <div class="flex items-center gap-2">
       <button
         type="button"
         onclick={() => onSetStatus(status === true ? null : true)}
-        class="pressable inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 text-xs font-medium {status ===
+        class="pressable inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-3 text-[12px] font-medium {status ===
         true
           ? 'border-[var(--status-green-border)] bg-[var(--status-green-tint)] text-[var(--status-green)]'
           : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'}"
       >
-        <CheckCircle2 size={13} strokeWidth={1.5} />
+        <CheckCircle2 size={16} strokeWidth={1.5} />
         <span>Pass</span>
       </button>
       <button
         type="button"
         onclick={() => onSetStatus(status === false ? null : false)}
-        class="pressable inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 text-xs font-medium {status ===
+        class="pressable inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-3 text-[12px] font-medium {status ===
         false
           ? 'border-[var(--status-red-border)] bg-[var(--status-red-tint)] text-[var(--status-red)]'
           : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'}"
       >
-        <AlertTriangle size={13} strokeWidth={1.5} />
+        <AlertTriangle size={16} strokeWidth={1.5} />
         <span>Issue</span>
       </button>
     </div>
@@ -156,67 +153,67 @@
     <button
       type="button"
       onclick={() => playTone("left")}
-      class="pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-medium {activeTone ===
+      class="pressable inline-flex h-8 cursor-pointer items-center rounded-lg border px-3 text-[13px] font-medium {activeTone ===
       'left'
-        ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+        ? 'border-[var(--border-strong)] bg-[var(--bg-raised)] text-[var(--text-primary)]'
         : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}"
     >
-      Left speaker (440 Hz)
+      Left 440 Hz
     </button>
     <button
       type="button"
       onclick={() => playTone("right")}
-      class="pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-medium {activeTone ===
+      class="pressable inline-flex h-8 cursor-pointer items-center rounded-lg border px-3 text-[13px] font-medium {activeTone ===
       'right'
-        ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+        ? 'border-[var(--border-strong)] bg-[var(--bg-raised)] text-[var(--text-primary)]'
         : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}"
     >
-      Right speaker (523 Hz)
+      Right 523 Hz
     </button>
     <button
       type="button"
       onclick={() => playTone("rattle")}
-      class="pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-medium {activeTone ===
+      class="pressable inline-flex h-8 cursor-pointer items-center rounded-lg border px-3 text-[13px] font-medium {activeTone ===
       'rattle'
-        ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+        ? 'border-[var(--border-strong)] bg-[var(--bg-raised)] text-[var(--text-primary)]'
         : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}"
     >
-      Bass rattle check (160 Hz)
+      Bass rattle 160 Hz
     </button>
   </div>
 
   <div
-    class="flex flex-col gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3"
+    class="flex flex-col gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4"
   >
     <div class="flex items-center justify-between gap-2">
       <button
         type="button"
         onclick={toggleMic}
-        class="pressable inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)]"
+        class="pressable inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-[12px] font-medium text-[var(--text-primary)]"
       >
         {#if micRunning}
-          <MicOff size={13} strokeWidth={1.5} />
+          <MicOff size={16} strokeWidth={1.5} />
           <span>Stop mic meter</span>
         {:else}
-          <Mic size={13} strokeWidth={1.5} />
+          <Mic size={16} strokeWidth={1.5} />
           <span>Test microphone</span>
         {/if}
       </button>
 
-      <span class="mono-telemetry text-xs text-[var(--text-secondary)]">
+      <span class="mono-telemetry text-[12px] text-[var(--text-secondary)]">
         Level {micLevel}% · Peak {micPeak}%
       </span>
     </div>
 
-    <div class="h-2 w-full overflow-hidden rounded bg-[var(--bg-elevated)]">
+    <div class="h-2 w-full overflow-hidden rounded bg-[var(--bg-raised)]">
       <div
-        class="h-full rounded"
-        style="width: {micLevel}%; background: var(--status-green);"
+        class="h-full w-full origin-left rounded"
+        style="transform: scaleX({Math.max(0.01, micLevel / 100)}); background: var(--status-green);"
       ></div>
     </div>
 
     {#if micError}
-      <p class="text-xs" style="color: var(--status-yellow);">{micError}</p>
+      <p class="text-[12px]" style="color: var(--status-yellow);">{micError}</p>
     {/if}
   </div>
 </section>

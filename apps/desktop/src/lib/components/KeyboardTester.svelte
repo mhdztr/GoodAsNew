@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { AlertTriangle, CheckCircle2, Keyboard, RotateCcw } from "lucide-svelte";
+  import { AlertTriangle, CheckCircle2, RotateCcw } from "lucide-svelte";
 
   interface Props {
     status: boolean | null;
@@ -112,7 +112,7 @@
   let activeCodes = $state<string[]>([]);
   let testedCodes = $state<string[]>([]);
   let chatterWarnings = $state<string[]>([]);
-  let lastKeyLabel = $state("Click 'Start key capture' then type");
+  let lastKeyLabel = $state("Start capture then type");
   let lastDownTs: Record<string, number> = {};
 
   function handleKeyDown(e: KeyboardEvent) {
@@ -154,61 +154,60 @@
 
 <svelte:window onkeydown={handleKeyDown} onkeyup={handleKeyUp} />
 
-<section
-  class="flex flex-col gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
->
+<section class="bench-plate flex flex-col gap-4 rounded-xl p-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-2">
-      <Keyboard size={16} strokeWidth={1.5} class="text-[var(--text-secondary)]" />
-      <h3 class="text-sm font-semibold text-[var(--text-primary)]">Keyboard &amp; chatter test</h3>
-      <span class="mono-telemetry text-xs text-[var(--text-muted)]">
-        {testedCodes.length} / {totalKeys} keys verified
+    <div class="flex items-baseline gap-3">
+      <h2 class="text-[14px] font-medium text-[var(--text-primary)]">
+        Keyboard &amp; chatter matrix
+      </h2>
+      <span class="mono-telemetry text-[12px] text-[var(--text-muted)]">
+        {testedCodes.length} / {totalKeys} verified
       </span>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <span class="mono-telemetry text-xs text-[var(--text-secondary)]">{lastKeyLabel}</span>
+      <span class="mono-telemetry text-[12px] text-[var(--text-secondary)]">{lastKeyLabel}</span>
 
       <button
         type="button"
         onclick={() => (captureActive = !captureActive)}
-        class="pressable inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium {captureActive
+        class="pressable inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-[12px] font-medium {captureActive
           ? 'bg-[var(--accent-btn-bg)] text-[var(--accent-btn-fg)]'
           : 'border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-primary)]'}"
       >
-        {captureActive ? "Capturing keys (click to stop)" : "Start key capture"}
+        {captureActive ? "Stop capture" : "Start capture"}
       </button>
 
       <button
         type="button"
         onclick={resetKeys}
-        class="pressable inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+        class="pressable inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
       >
-        <RotateCcw size={12} strokeWidth={1.5} />
+        <RotateCcw size={16} strokeWidth={1.5} />
         <span>Reset</span>
       </button>
 
       <button
         type="button"
         onclick={() => onSetStatus(status === true ? null : true)}
-        class="pressable inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 text-xs font-medium {status ===
+        class="pressable inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-3 text-[12px] font-medium {status ===
         true
           ? 'border-[var(--status-green-border)] bg-[var(--status-green-tint)] text-[var(--status-green)]'
           : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'}"
       >
-        <CheckCircle2 size={13} strokeWidth={1.5} />
+        <CheckCircle2 size={16} strokeWidth={1.5} />
         <span>Pass</span>
       </button>
 
       <button
         type="button"
         onclick={() => onSetStatus(status === false ? null : false)}
-        class="pressable inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 text-xs font-medium {status ===
+        class="pressable inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-3 text-[12px] font-medium {status ===
         false
           ? 'border-[var(--status-red-border)] bg-[var(--status-red-tint)] text-[var(--status-red)]'
           : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'}"
       >
-        <AlertTriangle size={13} strokeWidth={1.5} />
+        <AlertTriangle size={16} strokeWidth={1.5} />
         <span>Issue</span>
       </button>
     </div>
@@ -216,27 +215,27 @@
 
   {#if chatterWarnings.length > 0}
     <p
-      class="mono-telemetry rounded-lg border border-[var(--status-yellow-border)] bg-[var(--status-yellow-tint)] px-3 py-2 text-xs"
+      class="mono-telemetry rounded-lg border border-[var(--status-yellow-border)] bg-[var(--status-yellow-tint)] px-3 py-2 text-[12px]"
       style="color: var(--status-yellow);"
     >
-      Possible key chatter (&lt;35 ms double trigger) detected on: {chatterWarnings.join(", ")}
+      Possible key chatter (&lt;35 ms double trigger): {chatterWarnings.join(", ")}
     </p>
   {/if}
 
   <div class="overflow-x-auto pb-1">
-    <div class="flex min-w-[680px] flex-col gap-1.5">
+    <div class="flex min-w-[680px] flex-col gap-2">
       {#each ROWS as row, rIdx (rIdx)}
-        <div class="flex gap-1.5">
+        <div class="flex gap-2">
           {#each row as key (key.code)}
             {@const isPressed = activeCodes.includes(key.code)}
             {@const isTested = testedCodes.includes(key.code)}
             <div
-              class="mono-telemetry flex h-8 items-center justify-center rounded border px-1.5 text-[11px] font-medium select-none"
+              class="mono-telemetry flex h-9 items-center justify-center rounded-md border px-2 text-[12px] font-medium select-none"
               style="flex: {key.span ?? 1} 1 0%; {isPressed
-                ? 'background: var(--accent-btn-bg); color: var(--accent-btn-fg); border-color: var(--accent-btn-bg);'
+                ? 'background: var(--accent-btn-bg); color: var(--accent-btn-fg); border-color: var(--accent-btn-bg); transform: translateY(1px);'
                 : isTested
-                  ? 'background: var(--status-green-tint); color: var(--status-green); border-color: var(--status-green-border);'
-                  : 'background: var(--bg-canvas); color: var(--text-secondary); border-color: var(--border-hairline);'}"
+                  ? 'background: var(--status-green-tint); color: var(--status-green); border-color: var(--status-green-border); box-shadow: inset 0 -2px 0 var(--status-green-border);'
+                  : 'background: var(--bg-canvas); color: var(--text-secondary); border-color: var(--border-hairline); box-shadow: inset 0 -2px 0 var(--border-hairline);'}"
             >
               {key.label}
             </div>

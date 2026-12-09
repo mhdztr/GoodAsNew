@@ -9,6 +9,11 @@ const GIB = 1024 * 1024 * 1024;
 const MIB = 1024 * 1024;
 const TB = 1000 * 1000 * 1000 * 1000;
 
+export function plural(count: number, singular: string, pluralForm?: string): string {
+  const form = count === 1 ? singular : (pluralForm ?? `${singular}s`);
+  return `${count} ${form}`;
+}
+
 export function formatBytes(bytes: number | null | undefined): string {
   if (bytes === null || bytes === undefined || bytes <= 0) return "Unknown";
   if (bytes >= GIB) {

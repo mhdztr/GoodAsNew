@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ---
 
+## [Unreleased]
+
+### Changed (2026-12-09 — Hardware Bench UI Redesign via `/unslop`)
+- Replaced the centered top-bar web layout (`TopBar.svelte`, `VerdictSeal.svelte`) with a full-viewport desktop Hardware Bench shell (`Sidebar.svelte` at `248px` with machine selector, `1`/`2`/`3` keycap nav, compact verdict indicator on secondary tabs, Privacy Shield, theme toggle, and Rescan control).
+- Bundled offline Latin subsets of `@fontsource/ibm-plex-sans` and `@fontsource/ibm-plex-mono` in `apps/desktop/src/main.ts` and updated Tauri CSP (`font-src 'self' data:`) for zero external network calls (`goodasnew-desktop` standalone binary at `3.8M` / `3,982,848 bytes`).
+- Built `VerdictInstrument.svelte` (Overview only) with a calibrated 24-tick radial condition dial, strict 1 primary (`Listing card`) + 1 secondary (`Export` popover) action row, and clean `14px`/`32px` typography.
+- Rebuilt `ConciseView.svelte` into an open typographic findings ledger, a unified Battery & Ownership bench plate with a 10-cell physical battery pack schematic, notched PCB SODIMM memory stick diagrams, M.2 NVMe endurance bench, and a borderless ruled platform strip.
+- Standardized spacing onto the 4px grid, icons to `16px` stroke `1.5`, plurals via `plural()` (eliminating `(s)` labels), GPU/SVG plots in `ThermalStressTester.svelte`, tactile keycaps in `KeyboardTester.svelte`, and the 24-tick dial inside `listingCard.ts` PNG exports.
+
+---
+
 ## [1.0.0] - 2026-12-09
 
 ### Hardened & Added (Phase 10 — Hardening, Size Optimization & v1.0 Release)

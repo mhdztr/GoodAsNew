@@ -8,6 +8,7 @@
     formatMwh,
     formatStorageCapacity,
     formatTbw,
+    plural,
   } from "../format";
   import type { SystemReport } from "../types";
 
@@ -140,7 +141,7 @@
           : null,
       );
     } else {
-      add("battery", "Battery & power", "Battery", "Not present (desktop / AC only)");
+      add("battery", "Battery & power", "Battery", "Not present (desktop or AC only)");
     }
     if (report.adapter) {
       add("battery", "Battery & power", "AC connected", formatBool(report.adapter.connected));
@@ -184,7 +185,7 @@
           "storage",
           "Storage & SMART",
           `${prefix} SMART status`,
-          formatBool(d.smart.passed, "Passed", "FAILED"),
+          formatBool(d.smart.passed, "Passed", "Failed"),
         );
         add(
           "storage",
@@ -462,38 +463,24 @@
   }
 </script>
 
-<div class="grid grid-cols-1 gap-4 lg:grid-cols-[220px_1fr]">
-  <!-- Left Category Rail -->
-  <aside
-    class="flex flex-row gap-1 overflow-x-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2 lg:flex-col lg:self-start"
+<div class="flex flex-col gap-6">
+  <!-- Clean page header -->
+  <header
+    class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-6"
   >
-    {#each categories as cat (cat.id)}
-      {@const count =
-        cat.id === "all"
-          ? allRows.length
-          : allRows.filter((r) => r.category === cat.id).length}
-      <button
-        type="button"
-        onclick={() => (selectedCategory = cat.id)}
-        class="pressable flex h-8 shrink-0 cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 text-xs font-medium {selectedCategory ===
-        cat.id
-          ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
-          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}"
-      >
-        <span class="truncate">{cat.label}</span>
-        <span class="mono-telemetry text-[11px] text-[var(--text-muted)]">{count}</span>
-      </button>
-    {/each}
-  </aside>
+    <div class="flex flex-col gap-1">
+      <h1 class="text-[28px] leading-[1.15] font-medium tracking-[-0.02em] text-[var(--text-primary)]">
+        Deep dive
+      </h1>
+      <p class="text-[14px] text-[var(--text-secondary)]">
+        Full subsystem dossier for buyers, sellers, and repair verification
+      </p>
+    </div>
 
-  <!-- Searchable Detail Table -->
-  <section
-    class="flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5"
-  >
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="relative min-w-[220px] flex-1">
+    <div class="flex items-center gap-3">
+      <div class="relative w-64 sm:w-72">
         <Search
-          size={15}
+          size={16}
           strokeWidth={1.5}
           class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--text-muted)]"
         />
@@ -501,8 +488,8 @@
           bind:this={searchInputEl}
           type="text"
           bind:value={query}
-          placeholder="Filter metrics, models, or values (press /)"
-          class="h-9 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] pr-8 pl-9 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
+          placeholder="Search metrics"
+          class="h-9 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] pr-10 pl-9 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
         />
         {#if query}
           <button
@@ -511,91 +498,126 @@
             aria-label="Clear search"
             class="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
-            <X size={14} strokeWidth={1.5} />
+            <X size={16} strokeWidth={1.5} />
           </button>
+        {:else}
+          <kbd
+            class="mono-telemetry pointer-events-none absolute top-1/2 right-2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded border border-[var(--border-hairline)] text-[11px] text-[var(--text-muted)]"
+          >
+            /
+          </kbd>
         {/if}
       </div>
 
-      <span class="mono-telemetry text-xs text-[var(--text-muted)]">
-        {filteredRows.length} row(s)
+      <span class="mono-telemetry text-[12px] text-[var(--text-muted)]">
+        {plural(filteredRows.length, "row")}
       </span>
     </div>
+  </header>
 
-    {#if filteredRows.length === 0}
-      <div class="py-10 text-center text-xs text-[var(--text-muted)]">
-        No hardware attributes match "{query}".
-      </div>
-    {:else}
-      <div class="overflow-x-auto rounded-lg border border-[var(--border-hairline)]">
-        <table class="w-full border-collapse text-left text-xs">
-          <thead class="bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
-            <tr>
-              <th class="px-3 py-2.5 font-medium">Metric</th>
-              <th class="px-3 py-2.5 font-medium">Value</th>
-              <th class="w-20 px-3 py-2.5 text-right font-medium">Tools</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-[var(--border-hairline)]">
-            {#each filteredRows as row (row.id)}
-              {@const hintText = row.glossaryKey ? HARDWARE_GLOSSARY[row.glossaryKey] : null}
-              <tr class="hover:bg-[var(--bg-elevated)]/40">
-                <td class="px-3 py-2.5 align-top">
-                  <div class="flex items-center gap-1.5">
-                    {#if row.locked}
-                      <Lock size={12} strokeWidth={1.5} class="shrink-0 text-[var(--text-muted)]" />
+  <div class="grid grid-cols-1 gap-8 lg:grid-cols-[200px_1fr]">
+    <!-- Borderless Subsystem Rail -->
+    <aside class="flex flex-row gap-1 overflow-x-auto lg:flex-col lg:self-start">
+      {#each categories as cat (cat.id)}
+        {@const count =
+          cat.id === "all"
+            ? allRows.length
+            : allRows.filter((r) => r.category === cat.id).length}
+        <button
+          type="button"
+          onclick={() => (selectedCategory = cat.id)}
+          class="pressable flex h-9 shrink-0 cursor-pointer items-center justify-between gap-2 rounded-lg px-3 text-[13px] font-medium {selectedCategory ===
+          cat.id
+            ? 'bench-active'
+            : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'}"
+        >
+          <span class="truncate">{cat.label}</span>
+          <span class="mono-telemetry text-[12px] text-[var(--text-muted)]">{count}</span>
+        </button>
+      {/each}
+    </aside>
+
+    <!-- Full-height Data Ledger -->
+    <section class="bench-plate min-w-0 overflow-hidden rounded-xl">
+      {#if filteredRows.length === 0}
+        <div class="p-8 text-center text-[14px] text-[var(--text-muted)]">
+          No attributes match "{query}"
+        </div>
+      {:else}
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left">
+            <thead class="border-b border-[var(--border-hairline)] bg-[var(--bg-rail)] text-[12px] text-[var(--text-secondary)]">
+              <tr>
+                <th class="px-4 py-3 font-medium">Metric</th>
+                <th class="px-4 py-3 font-medium">Value</th>
+                <th class="w-20 px-4 py-3 text-right font-medium">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--border-hairline)]">
+              {#each filteredRows as row (row.id)}
+                {@const hintText = row.glossaryKey ? HARDWARE_GLOSSARY[row.glossaryKey] : null}
+                <tr class="hover:bg-[var(--bg-raised)]/30">
+                  <td class="px-4 py-3 align-top">
+                    <div class="flex items-center gap-2">
+                      {#if row.locked}
+                        <Lock size={16} strokeWidth={1.5} class="shrink-0 text-[var(--text-muted)]" />
+                      {/if}
+                      <span class="text-[14px] font-medium text-[var(--text-primary)]">
+                        {row.metric}
+                      </span>
+                    </div>
+                    {#if selectedCategory === "all"}
+                      <div class="mt-0.5 text-[12px] text-[var(--text-muted)]">
+                        {row.categoryLabel}
+                      </div>
                     {/if}
-                    <span class="font-medium text-[var(--text-primary)]">{row.metric}</span>
-                  </div>
-                  {#if selectedCategory === "all"}
-                    <div class="text-[11px] text-[var(--text-muted)]">{row.categoryLabel}</div>
-                  {/if}
-                  {#if openHintId === row.id && hintText}
-                    <p
-                      class="mt-1.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[11px] leading-relaxed text-[var(--text-secondary)]"
-                    >
-                      {hintText}
-                    </p>
-                  {/if}
-                </td>
+                    {#if openHintId === row.id && hintText}
+                      <p
+                        class="mt-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[13px] leading-[1.5] text-[var(--text-secondary)]"
+                      >
+                        {hintText}
+                      </p>
+                    {/if}
+                  </td>
 
-                <td class="mono-telemetry px-3 py-2.5 align-top break-all text-[var(--text-secondary)]">
-                  {row.value}
-                </td>
+                  <td class="mono-telemetry px-4 py-3 align-top text-[13px] break-all text-[var(--text-secondary)]">
+                    {row.value}
+                  </td>
 
-                <td class="px-3 py-2.5 text-right align-top">
-                  <div class="inline-flex items-center gap-1">
-                    {#if hintText}
+                  <td class="px-4 py-3 text-right align-top">
+                    <div class="inline-flex items-center gap-1">
+                      {#if hintText}
+                        <button
+                          type="button"
+                          onclick={() => (openHintId = openHintId === row.id ? null : row.id)}
+                          aria-label={`Explain ${row.metric}`}
+                          title="What this means"
+                          class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+                        >
+                          <HelpCircle size={16} strokeWidth={1.5} />
+                        </button>
+                      {/if}
                       <button
                         type="button"
-                        onclick={() => (openHintId = openHintId === row.id ? null : row.id)}
-                        aria-label={`Explain ${row.metric}`}
-                        title="What does this mean?"
-                        class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-transparent text-[var(--text-muted)] hover:border-[var(--border-hairline)] hover:text-[var(--text-primary)]"
+                        onclick={() => copyRow(row)}
+                        aria-label={`Copy ${row.metric}`}
+                        title="Copy row"
+                        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
                       >
-                        <HelpCircle size={13} strokeWidth={1.5} />
+                        {#if copiedId === row.id}
+                          <Check size={16} strokeWidth={1.5} style="color: var(--status-green);" />
+                        {:else}
+                          <Copy size={16} strokeWidth={1.5} />
+                        {/if}
                       </button>
-                    {/if}
-                    <button
-                      type="button"
-                      onclick={() => copyRow(row)}
-                      aria-label={`Copy ${row.metric}`}
-                      title="Copy row"
-                      class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-transparent text-[var(--text-muted)] hover:border-[var(--border-hairline)] hover:text-[var(--text-primary)]"
-                    >
-                      {#if copiedId === row.id}
-                        <Check size={13} strokeWidth={1.5} style="color: var(--status-green);" />
-                      {:else}
-                        <Copy size={13} strokeWidth={1.5} />
-                      {/if}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-    {/if}
-  </section>
+                    </div>
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
+    </section>
+  </div>
 </div>
-

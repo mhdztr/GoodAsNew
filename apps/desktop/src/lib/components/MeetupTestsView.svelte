@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { AlertTriangle, CheckCircle2, ClipboardCheck, Monitor } from "lucide-svelte";
+  import { AlertTriangle, CheckCircle2, Image } from "lucide-svelte";
+  import { plural } from "../format";
   import type { PhysicalChecklist } from "../types";
   import AudioMicTester from "./AudioMicTester.svelte";
   import DeadPixelModal from "./DeadPixelModal.svelte";
@@ -10,9 +11,10 @@
   interface Props {
     checklist: PhysicalChecklist | null;
     onSaveChecklist: (next: PhysicalChecklist) => void;
+    onOpenListingCard: () => void;
   }
 
-  let { checklist, onSaveChecklist }: Props = $props();
+  let { checklist, onSaveChecklist, onOpenListingCard }: Props = $props();
 
   const PORT_AND_BODY_ITEMS = [
     "USB-A ports",
@@ -54,21 +56,38 @@
   }
 </script>
 
-<div class="flex flex-col gap-4">
-  <!-- Physical Port & Body Checklist -->
-  <section
-    class="flex flex-col gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
+<div class="flex flex-col gap-6">
+  <!-- Clean page header -->
+  <header
+    class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-6"
   >
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <ClipboardCheck size={16} strokeWidth={1.5} class="text-[var(--text-secondary)]" />
-        <h3 class="text-sm font-semibold text-[var(--text-primary)]">
-          Physical meetup checklist (saved into exports &amp; listing card)
-        </h3>
-      </div>
+    <div class="flex flex-col gap-1">
+      <h1 class="text-[28px] leading-[1.15] font-medium tracking-[-0.02em] text-[var(--text-primary)]">
+        Meetup tests
+      </h1>
+      <p class="text-[14px] text-[var(--text-secondary)]">
+        Interactive physical hardware checks saved directly into exported reports and listing cards
+      </p>
+    </div>
 
-      <span class="mono-telemetry text-xs text-[var(--text-muted)]">
-        {current().ports_checked.length} / {PORT_AND_BODY_ITEMS.length} physical items checked
+    <button
+      type="button"
+      onclick={onOpenListingCard}
+      class="pressable inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-[13px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
+    >
+      <Image size={16} strokeWidth={1.5} />
+      <span>Listing card</span>
+    </button>
+  </header>
+
+  <!-- Physical Port & Body Checklist -->
+  <section class="bench-plate flex flex-col gap-4 rounded-xl p-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="text-[14px] font-medium text-[var(--text-primary)]">
+        Physical ports &amp; chassis checklist
+      </h2>
+      <span class="mono-telemetry text-[12px] text-[var(--text-muted)]">
+        {current().ports_checked.length} / {plural(PORT_AND_BODY_ITEMS.length, "item")} checked
       </span>
     </div>
 
@@ -78,12 +97,12 @@
         <button
           type="button"
           onclick={() => togglePortItem(item)}
-          class="pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-medium {checked
+          class="pressable inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border px-3 text-[13px] font-medium {checked
             ? 'border-[var(--status-green-border)] bg-[var(--status-green-tint)] text-[var(--status-green)]'
             : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}"
         >
           {#if checked}
-            <CheckCircle2 size={13} strokeWidth={1.5} />
+            <CheckCircle2 size={16} strokeWidth={1.5} />
           {/if}
           <span>{item}</span>
         </button>
@@ -94,36 +113,31 @@
       type="text"
       value={current().notes ?? ""}
       oninput={(e) => updateField("notes", e.currentTarget.value || null)}
-      placeholder="Optional physical condition notes (e.g., light lid scuff, original box included)"
-      class="h-9 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
+      placeholder="Physical condition notes"
+      class="h-9 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
     />
   </section>
 
   <!-- Display Dead Pixel Tester & 20s Thermal/Fan Check -->
-  <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-    <section
-      class="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
-    >
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <section class="bench-plate flex flex-col justify-between gap-4 rounded-xl p-6">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <Monitor size={16} strokeWidth={1.5} class="text-[var(--text-secondary)]" />
-          <h3 class="text-sm font-semibold text-[var(--text-primary)]">
-            Dead pixel &amp; backlight bleed test
-          </h3>
-        </div>
+        <h2 class="text-[14px] font-medium text-[var(--text-primary)]">
+          Display dead pixel &amp; bleed
+        </h2>
 
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-2">
           <button
             type="button"
             onclick={() =>
               updateField("dead_pixels_passed", current().dead_pixels_passed === true ? null : true)
             }
-            class="pressable inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 text-xs font-medium {current()
+            class="pressable inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-3 text-[12px] font-medium {current()
               .dead_pixels_passed === true
               ? 'border-[var(--status-green-border)] bg-[var(--status-green-tint)] text-[var(--status-green)]'
               : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'}"
           >
-            <CheckCircle2 size={13} strokeWidth={1.5} />
+            <CheckCircle2 size={16} strokeWidth={1.5} />
             <span>Pass</span>
           </button>
           <button
@@ -134,30 +148,29 @@
                 current().dead_pixels_passed === false ? null : false,
               )
             }
-            class="pressable inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 text-xs font-medium {current()
+            class="pressable inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-3 text-[12px] font-medium {current()
               .dead_pixels_passed === false
               ? 'border-[var(--status-red-border)] bg-[var(--status-red-tint)] text-[var(--status-red)]'
               : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'}"
           >
-            <AlertTriangle size={13} strokeWidth={1.5} />
+            <AlertTriangle size={16} strokeWidth={1.5} />
             <span>Issue</span>
           </button>
         </div>
       </div>
 
-      <p class="text-xs text-[var(--text-secondary)]">
-        Opens a fullscreen color cycler (pure black, white, RGB, 50% gray, and 8-step grayscale)
-        to spot dead pixels, IPS backlight bleed, or OLED burn-in.
+      <p class="text-[14px] leading-[1.5] text-[var(--text-secondary)]">
+        Opens a fullscreen color cycler across black, white, RGB primaries, 50% gray, and 8-step
+        grayscale to expose dead sub-pixels, IPS bleed, or OLED burn-in.
       </p>
 
       <div>
         <button
           type="button"
           onclick={() => (showDeadPixelModal = true)}
-          class="pressable inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg bg-[var(--accent-btn-bg)] px-3 text-xs font-medium text-[var(--accent-btn-fg)] hover:opacity-90"
+          class="pressable inline-flex h-9 cursor-pointer items-center rounded-lg bg-[var(--accent-btn-bg)] px-4 text-[13px] font-medium text-[var(--accent-btn-fg)] hover:opacity-90"
         >
-          <Monitor size={14} strokeWidth={1.5} />
-          <span>Launch fullscreen cycler</span>
+          Launch fullscreen cycler
         </button>
       </div>
     </section>
@@ -165,14 +178,14 @@
     <ThermalStressTester />
   </div>
 
-  <!-- Full-width Keyboard & Chatter Tester -->
+  <!-- Keyboard & Chatter Tester -->
   <KeyboardTester
     status={current().keyboard_passed}
     onSetStatus={(val) => updateField("keyboard_passed", val)}
   />
 
   <!-- Audio/Mic & Webcam/Trackpad -->
-  <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
     <AudioMicTester
       status={current().audio_mic_passed}
       onSetStatus={(val) => updateField("audio_mic_passed", val)}
