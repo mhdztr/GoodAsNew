@@ -1,6 +1,6 @@
 use thiserror::Error;
 
-use crate::schema::{PrivilegeTier, SystemReport};
+use crate::schema::{PrivilegeTier, SystemReport, ThermalSnapshot};
 
 /// Errors produced by platform hardware probes.
 #[derive(Debug, Error)]
@@ -20,4 +20,9 @@ pub trait HardwareProbe: Send + Sync {
     fn os_name(&self) -> &'static str;
     fn current_privilege(&self) -> PrivilegeTier;
     fn probe_all(&self) -> Result<SystemReport, ProbeError>;
+
+    /// Lightweight thermal and fan probe used during live stress sampling.
+    fn probe_thermals(&self) -> Result<ThermalSnapshot, ProbeError> {
+        Ok(self.probe_all()?.thermals)
+    }
 }

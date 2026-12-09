@@ -176,10 +176,10 @@
         </button>
       </div>
 
-      <div
-        role="application"
-        tabindex="0"
+      <button
+        type="button"
         aria-label="Trackpad click and scroll test pad"
+        onclick={(e) => e.preventDefault()}
         onpointermove={handlePadMove}
         onmousedown={handlePadMouseDown}
         oncontextmenu={(e) => e.preventDefault()}
@@ -190,7 +190,7 @@
         <span class="text-[11px] text-[var(--text-muted)]">
           Left-click, right-click, and two-finger scroll inside
         </span>
-      </div>
+      </button>
 
       <div class="mono-telemetry flex justify-between text-[11px] text-[var(--text-secondary)]">
         <span>L-Click: {leftClicks}</span>

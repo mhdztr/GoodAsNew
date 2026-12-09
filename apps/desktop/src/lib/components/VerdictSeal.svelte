@@ -156,7 +156,7 @@
       <div
         class="mono-telemetry mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]"
       >
-        <span class="font-medium text-[var(--text-primary)]">{modelTitle}</span>
+        <span class="font-medium break-words text-[var(--text-primary)]">{modelTitle}</span>
         <span>·</span>
         <span>{report.probe_meta.os_version} ({report.probe_meta.architecture})</span>
         <span>·</span>
@@ -274,7 +274,7 @@
             </span>
           </p>
           <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--bg-canvas)] px-3 py-2">
-            <code class="mono-telemetry text-xs text-[var(--text-primary)]">{elevateCommand}</code>
+            <code class="mono-telemetry break-all text-xs text-[var(--text-primary)]">{elevateCommand}</code>
             <button
               type="button"
               onclick={copyElevateCmd}

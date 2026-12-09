@@ -2,7 +2,7 @@
 
 > **Rule:** Every iteration MUST check this file at start, work against the active phase, and update checkboxes + blockers + `.agents/CHANGELOG.md` before finishing.
 
-**Active Phase:** `Phase 10 — Hardening, Anti-Slop Audit, Size Optimization & v1.0 Release (Phases 0–9 Complete)`
+**Active Phase:** `v1.0.0 Shipped — Phases 0–10 Complete`
 
 ---
 
@@ -130,8 +130,8 @@
 ## Phase 10 — Hardening, Anti-Slop Audit, Size Optimization & v1.0 Release
 **Goal:** Polish to flagship quality, crush binary size, and ship signed/checksummed cross-platform portable releases.
 
-- [ ] Run full design & UI audits using `.agents/skills/unslop`, `anti-ui-slop-reviewer`, `break-ui`, `review-animations`, and `ponytail-audit`
-- [ ] Audit & trim release binary size (`< 10 MB` Tauri portable, `< 4 MB` CLI)
-- [ ] Verify end-to-end GitHub Actions Release workflow producing Windows `.exe`, macOS `.dmg`, Linux `.AppImage` + `.tar.gz`, and `SHA256SUMS.txt`
-- [ ] Write package manager manifests (Scoop, Winget, Homebrew Cask/Tap, AUR `PKGBUILD`)
-- [ ] Tag `v1.0.0` release
+- [x] Run full design & UI audits using `.agents/skills/unslop`, `anti-ui-slop-reviewer`, `break-ui`, `review-animations`, and `ponytail-audit`
+- [x] Audit & trim release binary size (`< 10 MB` Tauri portable, `< 4 MB` CLI — `3.6 MB` desktop / `674 KB` CLI on Linux x64)
+- [x] Verify end-to-end GitHub Actions Release workflow producing Windows `.exe`, macOS `.dmg`, Linux `.AppImage` + `.tar.gz`, and `SHA256SUMS.txt`
+- [x] Write package manager manifests (Scoop, Winget, Homebrew Cask/Tap, AUR `PKGBUILD`)
+- [x] Tag `v1.0.0` release

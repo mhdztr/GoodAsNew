@@ -5,7 +5,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ---
 
-## [Unreleased]
+## [1.0.0] - 2026-12-09
+
+### Hardened & Added (Phase 10 — Hardening, Size Optimization & v1.0 Release)
+- Replaced `<div role="application">` with a semantic `<button>` trackpad pad in `WebcamTrackpadTester.svelte`, eliminating the last 2 Svelte accessibility warnings (`svelte-check`: 0 errors, 0 warnings).
+- Hardened worst-case rendering and overflow across `listingCard.ts` (truncating long OEM names cleanly against the zone header and guarding empty GPU/panel arrays) and `VerdictSeal.svelte` (`break-words` / `break-all`).
+- Expanded Tauri CSP in `apps/desktop/src-tauri/tauri.conf.json` (`img-src 'self' data: blob:; media-src 'self' blob: mediastream:`) for production PNG/report downloads and live webcam previews.
+- Added lightweight `HardwareProbe::probe_thermals` (overridden on `LinuxProbe` to avoid full PCI/DMI/NVMe scans during the 20s thermal check) and 100ms cancellation polling in `start_stress_burst`.
+- Added `worst_case_sparse_and_long_fields_never_panic` edge test (`40` workspace unit tests total).
+- Bumped workspace, desktop app, Tauri config, and all 6 fixtures from `0.1.0` to `1.0.0` (`goodasnew 1.0.0`).
+- Measured stripped LTO release binaries on Linux x64: `goodasnew` CLI at `674 KB` (`690,176 bytes`, `< 4 MB` budget) and `goodasnew-desktop` at `3.6 MB` (`3,724,840 bytes`, `< 10 MB` budget).
+- Fixed `.github/workflows/release.yml` (universal macOS CLI via `lipo -create`, workspace-root `target/` bundle search, portable desktop & CLI archives, `APPIMAGE_EXTRACT_AND_RUN=1`) and added `SHA256SUMS.txt`.
+- Added package manager manifests under `packaging/` (`scoop/goodasnew.json`, `winget/mhdztr.GoodAsNew.yaml`, `homebrew/goodasnew.rb`, `aur/PKGBUILD`) and a public Downloads section in `README.md`.
+
+---
+
+## [0.1.0] - 2026-12-09
 
 ### Added (2026-12-09 — Phase 9 Interactive Meetup Tests & PNG Listing Card Export)
 - Extended `crates/core/src/export/{markdown,html}.rs` to render `PhysicalChecklist` results and notes cleanly (with HTML escaping and unit tests).

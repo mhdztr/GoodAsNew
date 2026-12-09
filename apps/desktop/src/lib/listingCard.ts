@@ -78,6 +78,21 @@ function roundRect(
   ctx.roundRect(x, y, w, h, r);
 }
 
+function truncateToWidth(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+): string {
+  if (ctx.measureText(text).width <= maxWidth) {
+    return text;
+  }
+  let clipped = text;
+  while (clipped.length > 3 && ctx.measureText(`${clipped}…`).width > maxWidth) {
+    clipped = clipped.slice(0, -1);
+  }
+  return `${clipped}…`;
+}
+
 function drawTruncatedText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -85,15 +100,7 @@ function drawTruncatedText(
   y: number,
   maxWidth: number,
 ) {
-  if (ctx.measureText(text).width <= maxWidth) {
-    ctx.fillText(text, x, y);
-    return;
-  }
-  let clipped = text;
-  while (clipped.length > 3 && ctx.measureText(`${clipped}…`).width > maxWidth) {
-    clipped = clipped.slice(0, -1);
-  }
-  ctx.fillText(`${clipped}…`, x, y);
+  ctx.fillText(truncateToWidth(ctx, text, maxWidth), x, y);
 }
 
 export function renderListingCardCanvas(
@@ -173,13 +180,16 @@ export function renderListingCardCanvas(
   const zoneText = `${verdict.zone.toUpperCase()} ZONE · SCORE ${verdict.score}/100`;
   ctx.font = `600 12px ${MONO}`;
   ctx.fillStyle = statusAccent;
+  const zoneTextW = ctx.measureText(zoneText).width;
   ctx.fillText(zoneText, pad + 34, bannerY + 34);
 
   const modelTitle = formatIdentityTitle(report.identity);
   ctx.font = `600 14px ${MONO}`;
   ctx.fillStyle = pal.text;
-  const modelW = ctx.measureText(modelTitle).width;
-  ctx.fillText(modelTitle, width - pad - 24 - modelW, bannerY + 34);
+  const modelMaxW = Math.max(120, innerW - 60 - zoneTextW - 24);
+  const clippedModelTitle = truncateToWidth(ctx, modelTitle, modelMaxW);
+  const modelW = ctx.measureText(clippedModelTitle).width;
+  ctx.fillText(clippedModelTitle, width - pad - 24 - modelW, bannerY + 34);
 
   ctx.font = `600 30px ${SANS}`;
   ctx.fillStyle = pal.text;
@@ -234,9 +244,15 @@ export function renderListingCardCanvas(
     : primaryDisp?.resolution_px
       ? `${primaryDisp.resolution_px[0]}x${primaryDisp.resolution_px[1]}${primaryDisp.refresh_hz ? ` @${primaryDisp.refresh_hz.toFixed(0)}Hz` : ""}`
       : report.gpus[0]?.name ?? "Display / GPU";
+  const gpuNames = report.gpus.map((g) => g.name).filter(Boolean).join(" + ");
+  const dispGpuSegments = [primaryDisp?.panel_model_id, gpuNames].filter(
+    (s): s is string => Boolean(s && s.length > 0),
+  );
   const dispGpuSub = gpuFault
     ? gpuFault.name
-    : `${primaryDisp?.panel_model_id ?? "Panel"} · ${report.gpus.map((g) => g.name).join(" + ")}`;
+    : dispGpuSegments.length > 0
+      ? dispGpuSegments.join(" · ")
+      : "Graphics unverified";
 
   const lockDetected =
     report.security.mdm_enrolled ||

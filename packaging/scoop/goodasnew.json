@@ -1,0 +1,40 @@
+{
+  "version": "1.0.0",
+  "description": "Lightweight, zero-install, 100% offline cross-platform hardware condition & dealbreaker inspector for second-hand laptops.",
+  "homepage": "https://github.com/mhdztr/GoodAsNew",
+  "license": "MIT",
+  "architecture": {
+    "64bit": {
+      "url": [
+        "https://github.com/mhdztr/GoodAsNew/releases/download/v1.0.0/GoodAsNew-portable-windows-x64.exe#/GoodAsNew.exe",
+        "https://github.com/mhdztr/GoodAsNew/releases/download/v1.0.0/goodasnew-cli-windows-x64.exe#/goodasnew.exe"
+      ],
+      "hash": [
+        "SKIP",
+        "SKIP"
+      ]
+    }
+  },
+  "bin": [
+    "GoodAsNew.exe",
+    "goodasnew.exe"
+  ],
+  "shortcuts": [
+    [
+      "GoodAsNew.exe",
+      "GoodAsNew"
+    ]
+  ],
+  "checkver": "github",
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": [
+          "https://github.com/mhdztr/GoodAsNew/releases/download/v$version/GoodAsNew-portable-windows-x64.exe#/GoodAsNew.exe",
+          "https://github.com/mhdztr/GoodAsNew/releases/download/v$version/goodasnew-cli-windows-x64.exe#/goodasnew.exe"
+        ]
+      }
+    }
+  }
+}
+

@@ -803,7 +803,7 @@ mod tests {
     #[test]
     fn edge_case_desktop_without_battery_does_not_false_positive() {
         let report = SystemReport {
-            schema_version: "0.1.0".to_string(),
+            schema_version: "1.0.0".to_string(),
             collected_at: "2026-12-06T00:00:00Z".to_string(),
             probe_meta: ProbeMeta {
                 os_name: "linux".to_string(),
@@ -884,5 +884,53 @@ mod tests {
                 .iter()
                 .any(|f| f.id == "BATTERY_DEAD_OR_MISSING")
         );
+    }
+
+    #[test]
+    fn worst_case_sparse_and_long_fields_never_panic() {
+        let long_oem = "VeryLongOriginalEquipmentManufacturer".repeat(4);
+        let long_model = "UltraExtremeEditionWorkstationModel".repeat(4);
+        let report = SystemReport {
+            schema_version: "1.0.0".to_string(),
+            collected_at: "2026-12-09T00:00:00Z".to_string(),
+            probe_meta: ProbeMeta {
+                os_name: "linux".to_string(),
+                os_version: "6.12".to_string(),
+                architecture: "x86_64".to_string(),
+                privilege_tier: PrivilegeTier::Standard,
+                scan_duration_ms: 0,
+                locked_metrics: vec![],
+                redacted: false,
+            },
+            identity: IdentityInfo {
+                manufacturer: Some(long_oem),
+                model: Some(long_model),
+                serial_number: Some("SN-1234567890".to_string()),
+                ..Default::default()
+            },
+            battery: None,
+            adapter: None,
+            storage: vec![],
+            memory: MemoryInfo {
+                total_bytes: 0,
+                ..Default::default()
+            },
+            expansion_slots: vec![],
+            cpu: Default::default(),
+            thermals: Default::default(),
+            gpus: vec![],
+            displays: vec![],
+            network: Default::default(),
+            security: SecurityInfo::default(),
+            physical_checklist: None,
+        };
+
+        let redacted = crate::redact_report(&report);
+        let verdict = evaluate_verdict(&redacted);
+        let md = crate::export_markdown(&redacted, &verdict);
+        let html = crate::export_html(&redacted, &verdict);
+        assert!(!verdict.headline.is_empty());
+        assert!(md.contains("GoodAsNew"));
+        assert!(html.contains("<html"));
     }
 }

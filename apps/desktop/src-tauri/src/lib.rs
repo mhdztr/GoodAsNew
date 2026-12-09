@@ -266,12 +266,12 @@ fn start_stress_burst(duration_secs: u8, state: State<'_, AppState>) -> Result<(
             if cancel.load(Ordering::Relaxed) {
                 break;
             }
-            let sample = match active_probe().probe_all() {
-                Ok(r) => {
-                    let max_fan = r.thermals.fans.iter().map(|f| f.rpm).max();
+            let sample = match active_probe().probe_thermals() {
+                Ok(thermals) => {
+                    let max_fan = thermals.fans.iter().map(|f| f.rpm).max();
                     ThermalSample {
                         sec,
-                        cpu_temp_c: r.thermals.cpu_temp_c,
+                        cpu_temp_c: thermals.cpu_temp_c,
                         max_fan_rpm: max_fan,
                     }
                 }
@@ -293,7 +293,12 @@ fn start_stress_burst(duration_secs: u8, state: State<'_, AppState>) -> Result<(
             if sec == dur || started.elapsed() >= Duration::from_secs(u64::from(dur)) {
                 break;
             }
-            std::thread::sleep(Duration::from_secs(1));
+            for _ in 0..10 {
+                if cancel.load(Ordering::Relaxed) {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
         }
 
         cancel.store(true, Ordering::SeqCst);

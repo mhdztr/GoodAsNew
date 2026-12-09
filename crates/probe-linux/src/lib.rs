@@ -60,6 +60,10 @@ impl HardwareProbe for LinuxProbe {
         }
     }
 
+    fn probe_thermals(&self) -> Result<goodasnew_core::ThermalSnapshot, ProbeError> {
+        Ok(cpu::probe_cpu_and_thermals().1)
+    }
+
     fn probe_all(&self) -> Result<SystemReport, ProbeError> {
         let started = Instant::now();
         let mut locked_metrics = Vec::new();

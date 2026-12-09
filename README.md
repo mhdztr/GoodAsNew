@@ -109,8 +109,21 @@ GoodAsNew/
 │   └── cli/                  # Standalone companion CLI (`goodasnew`)
 ├── apps/
 │   └── desktop/              # Tauri v2 + Svelte 5 + Tailwind CSS v4 desktop app
-└── fixtures/                 # Anonymized real-world laptop snapshots for automated testing
+├── fixtures/                 # Anonymized real-world laptop snapshots for automated testing
+└── packaging/                # Scoop, Winget, Homebrew, and AUR package manifests
 ```
+
+---
+
+## Downloads & Portable Usage
+
+Download the latest portable binaries, OS installers, and companion CLI from [GitHub Releases](https://github.com/mhdztr/GoodAsNew/releases):
+
+- **Windows:** `GoodAsNew-portable-windows-x64.exe` (zero-install USB portable), `GoodAsNew_1.0.0_x64-setup.exe`, or `goodasnew-cli-windows-x64.exe`
+- **macOS:** `GoodAsNew_1.0.0_universal.dmg` (Apple Silicon + Intel) or `goodasnew-cli-macos-universal.tar.gz`
+- **Linux:** `GoodAsNew_1.0.0_amd64.AppImage`, `.deb`, or `goodasnew-linux-x64.tar.gz`
+
+All release artifacts ship with verified `SHA256SUMS.txt`. Package manifests for Scoop, Winget, Homebrew, and Arch AUR live in [`packaging/`](packaging/).
 
 ---
 

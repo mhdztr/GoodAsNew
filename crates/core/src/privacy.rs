@@ -59,7 +59,7 @@ mod tests {
     #[test]
     fn masks_serials_macs_and_hostname_without_leaking_originals() {
         let raw_report = SystemReport {
-            schema_version: "0.1.0".to_string(),
+            schema_version: "1.0.0".to_string(),
             collected_at: "2026-12-06T00:00:00Z".to_string(),
             probe_meta: ProbeMeta {
                 os_name: "linux".to_string(),

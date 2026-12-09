@@ -21,7 +21,7 @@ jobs:
             target_label: windows-x64
           - os: macos-latest
             target_label: macos-universal
-            rust_target: universal-apple-darwin
+            tauri_target: universal-apple-darwin
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -51,20 +51,47 @@ jobs:
           pnpm install --no-frozen-lockfile
           pnpm build
 
-      - name: Build CLI binary
-        run: cargo build --release -p goodasnew-cli ${{ matrix.rust_target && format('--target {0}', matrix.rust_target) || '' }}
+      - name: Build CLI binary (Linux / Windows)
+        if: matrix.os != 'macos-latest'
+        run: cargo build --release -p goodasnew-cli
+
+      - name: Build universal CLI binary (macOS)
+        if: matrix.os == 'macos-latest'
+        run: |
+          cargo build --release -p goodasnew-cli --target x86_64-apple-darwin
+          cargo build --release -p goodasnew-cli --target aarch64-apple-darwin
 
       - name: Build Tauri desktop bundles
         working-directory: apps/desktop
-        run: pnpm tauri build ${{ matrix.rust_target && format('--target {0}', matrix.rust_target) || '' }}
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: pnpm tauri build ${{ matrix.tauri_target && format('--target {0}', matrix.tauri_target) || '' }}
 
-      - name: Collect portable artifacts
+      - name: Collect portable & installer artifacts
         shell: bash
         run: |
+          set -euo pipefail
           mkdir -p release-artifacts
-          cp target/**/release/goodasnew* release-artifacts/ 2>/dev/null || cp target/release/goodasnew* release-artifacts/ || true
-          find apps/desktop/src-tauri/target -path "*/bundle/*" -type f \( -name "*.AppImage" -o -name "*.dmg" -o -name "*.exe" -o -name "*.msi" -o -name "*.deb" \) -exec cp {} release-artifacts/ \; || true
-          ls -la release-artifacts
+
+          if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then
+            tar -C target/release -czf release-artifacts/goodasnew-cli-linux-x64.tar.gz goodasnew
+            tar -C target/release -czf release-artifacts/goodasnew-linux-x64.tar.gz goodasnew-desktop goodasnew
+          elif [ "${{ matrix.os }}" = "windows-latest" ]; then
+            cp target/release/goodasnew.exe release-artifacts/goodasnew-cli-windows-x64.exe
+            cp target/release/goodasnew-desktop.exe release-artifacts/GoodAsNew-portable-windows-x64.exe
+          elif [ "${{ matrix.os }}" = "macos-latest" ]; then
+            lipo -create \
+              target/x86_64-apple-darwin/release/goodasnew \
+              target/aarch64-apple-darwin/release/goodasnew \
+              -output release-artifacts/goodasnew
+            chmod +x release-artifacts/goodasnew
+            tar -C release-artifacts -czf release-artifacts/goodasnew-cli-macos-universal.tar.gz goodasnew
+            rm -f release-artifacts/goodasnew
+          fi
+
+          find target -path "*/bundle/*" -type f \( -name "*.AppImage" -o -name "*.dmg" -o -name "*.exe" -o -name "*.msi" -o -name "*.deb" \) -exec cp {} release-artifacts/ \;
+          test -n "$(ls -A release-artifacts)"
+          ls -lh release-artifacts
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v7
