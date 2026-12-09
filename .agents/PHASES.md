@@ -2,7 +2,7 @@
 
 > **Rule:** Every iteration MUST check this file at start, work against the active phase, and update checkboxes + blockers + `.agents/CHANGELOG.md` before finishing.
 
-**Active Phase:** `Phase 7 — Desktop UI Foundation & "10-Second Meetup" Screen (Phases 0–6 Complete)`
+**Active Phase:** `Phase 9 — Interactive Meetup Tests & Marketplace / Report Exports (Phases 0–8 Complete)`
 
 ---
 
@@ -96,21 +96,21 @@
 ## Phase 7 — Desktop UI Foundation & "10-Second Meetup" Screen (`apps/desktop`)
 **Goal:** Build the primary Concise Verdict Dashboard using `.agents/DESIGN.md` and `.agents/skills/{unslop,apple-design,emil-design-eng}`.
 
-- [ ] Implement Graphite Dark & Light Lab Sheet themes + 4px spacing + tabular mono design tokens
-- [ ] Build Top **Verdict Inspection Seal** (Green / Yellow / Red banner with dynamic persuasive copy & expand/collapse findings)
-- [ ] Build Chassis Identity Bar + **Privacy Shield** toggle (masks serial/MAC/hostname live)
-- [ ] Build 4 Concise Health Cards (Battery & Charger, Storage & Free Slots, Memory & Upgradeability Slot Map, Trust & Red Flags)
-- [ ] Build Fixture Switcher (Dev/Demo mode) so all 6 laptop scenarios can be visually inspected on any machine
+- [x] Implement Graphite Dark & Light Lab Sheet themes + 4px spacing + tabular mono design tokens (`app.css`)
+- [x] Build Top **Verdict Inspection Seal** (`VerdictSeal.svelte`: Green / Yellow / Red banner with persuasive copy, score, copy summary, and MD/HTML export)
+- [x] Build Chassis Identity Bar + **Privacy Shield** toggle (`TopBar.svelte`: instant redaction via `set_redaction` without re-probing)
+- [x] Build asymmetric Concise Meetup Dashboard (`ConciseView.svelte`: Findings & leverage notes, Battery & power, Ownership & locks, Memory & slot map, Storage & expansion bays, Platform summary strip)
+- [x] Build Fixture Switcher (Dev/Demo mode) embedding all 6 laptop scenarios in both Tauri backend and browser preview
 
 ---
 
 ## Phase 8 — Super Detailed Deep Dive, Search & Privilege Elevation UX
 **Goal:** Give power users, flippers, and repair techs every raw detail with zero clutter in the Concise view.
 
-- [ ] Build Deep Dive tabbed inspector (CPU & Thermals, Memory Slots, Storage & Raw SMART, Battery, Display EDID, GPU, Connectivity, Security & Locks)
-- [ ] Add instant search/filter across all hardware attributes + one-click row copy
-- [ ] Add plain-English hover/click explanations on cryptic fields (e.g., `Unsafe Shutdowns`, `Code 43`, `EDID Panel ID`, `LPDDR5X soldered`)
-- [ ] Implement Tier-2 Elevation UX (clean lock badge on restricted metrics + one-click elevated rescan prompt)
+- [x] Build Deep Dive tabbed inspector (`DeepDiveView.svelte`: Identity & BIOS, Battery, Storage & SMART, Memory & slots, CPU & thermals, GPU, Display EDID, Connectivity, Security, Locked metrics)
+- [x] Add instant search/filter across all hardware attributes (`/` shortcut, `Esc` clears) + one-click row copy
+- [x] Add plain-English click/expand glossary explanations on technical fields (`HARDWARE_GLOSSARY`: `Unsafe shutdowns`, `Code 43`, `EDID panel ID`, `Row of chips`, `MDM / Autopilot / DEP`, etc.)
+- [x] Implement Tier-2 Elevation UX (transparent lock disclosures + collapsible OS-specific elevated rescan command with one-click copy)
 
 ---
 

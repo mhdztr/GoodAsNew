@@ -5,9 +5,13 @@
   --bg-surface: #181a1d;
   --bg-elevated: #202328;
   --border-hairline: rgba(244, 244, 245, 0.08);
+  --border-strong: rgba(244, 244, 245, 0.16);
   --text-primary: #f4f4f5;
   --text-secondary: #a1a1aa;
   --text-muted: #71717a;
+
+  --accent-btn-bg: #f4f4f5;
+  --accent-btn-fg: #111214;
 
   --status-green: #22c55e;
   --status-green-tint: rgba(34, 197, 94, 0.1);
@@ -21,14 +25,43 @@
   --status-red-tint: rgba(239, 68, 68, 0.1);
   --status-red-border: rgba(239, 68, 68, 0.28);
 
-  --ease-critically-damped: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
+  color-scheme: dark;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color: var(--text-primary);
   background-color: var(--bg-canvas);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+}
+
+:root[data-theme="light"] {
+  --bg-canvas: #f7f7f8;
+  --bg-surface: #ffffff;
+  --bg-elevated: #efeff1;
+  --border-hairline: rgba(24, 24, 27, 0.09);
+  --border-strong: rgba(24, 24, 27, 0.18);
+  --text-primary: #141416;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+
+  --accent-btn-bg: #141416;
+  --accent-btn-fg: #ffffff;
+
+  --status-green: #15803d;
+  --status-green-tint: rgba(21, 128, 61, 0.08);
+  --status-green-border: rgba(21, 128, 61, 0.26);
+
+  --status-yellow: #a16207;
+  --status-yellow-tint: rgba(161, 98, 7, 0.08);
+  --status-yellow-border: rgba(161, 98, 7, 0.26);
+
+  --status-red: #b91c1c;
+  --status-red-tint: rgba(185, 28, 28, 0.08);
+  --status-red-border: rgba(185, 28, 28, 0.26);
+
+  color-scheme: light;
 }
 
 * {
@@ -42,6 +75,11 @@ body {
   color: var(--text-primary);
 }
 
+:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
 .mono-telemetry {
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
@@ -50,20 +88,27 @@ body {
 .pressable {
   transition:
     transform 100ms ease-out,
-    background-color 160ms var(--ease-critically-damped),
-    border-color 160ms var(--ease-critically-damped);
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    opacity 160ms var(--ease-out);
 }
 
-.pressable:active {
+.pressable:active:not(:disabled) {
   transform: scale(0.98);
 }
 
+.bar-fill {
+  transition: transform 240ms var(--ease-out);
+  transform-origin: left center;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .pressable {
+  .pressable,
+  .bar-fill {
     transition: none;
   }
 
-  .pressable:active {
+  .pressable:active:not(:disabled) {
     transform: none;
   }
 }

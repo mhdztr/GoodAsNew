@@ -1,161 +1,161 @@
 <script lang="ts">
-  import { invoke } from "@tauri-apps/api/core";
-  import { CheckCircle2, EyeOff, Laptop, ShieldCheck, Wrench } from "lucide-svelte";
+  import { onMount } from "svelte";
+  import { AlertCircle } from "lucide-svelte";
+  import { listFixtures, loadFixture, runScan, setRedaction } from "./lib/api";
+  import ConciseView from "./lib/components/ConciseView.svelte";
+  import DeepDiveView from "./lib/components/DeepDiveView.svelte";
+  import TopBar from "./lib/components/TopBar.svelte";
+  import VerdictSeal from "./lib/components/VerdictSeal.svelte";
+  import type { FixtureMeta, ScanResult } from "./lib/types";
 
-  interface AppInfo {
-    name: string;
-    version: string;
-    os_name: string;
-    architecture: string;
-    privilege_tier: string;
-    verdict_zone: "green" | "yellow" | "red";
-    verdict_headline: string;
-    verdict_summary: string;
-  }
+  let scan = $state<ScanResult | null>(null);
+  let fixtures = $state<FixtureMeta[]>([]);
+  let activeTab = $state<"overview" | "deep_dive">("overview");
+  let deepDiveCategory = $state("all");
+  let source = $state("live");
+  let redact = $state(true);
+  let theme = $state<"dark" | "light">("dark");
+  let loading = $state(true);
+  let errorMsg = $state<string | null>(null);
+  let searchInputEl = $state<HTMLInputElement | null>(null);
 
-  let appInfo = $state<AppInfo | null>(null);
-  let loading = $state(false);
-  let statusNote = $state("Ready to verify Phase 0 probe bridge");
-
-  async function inspectBaseline() {
+  async function runActiveSource(targetSource: string, currentRedact: boolean) {
     loading = true;
-    statusNote = "Reading baseline probe metadata";
+    errorMsg = null;
     try {
-      appInfo = await invoke<AppInfo>("get_app_info");
-      statusNote = "Baseline hardware bridge responded offline";
-    } catch {
-      appInfo = {
-        name: "GoodAsNew",
-        version: "0.1.0",
-        os_name: "browser-preview",
-        architecture: "x86_64",
-        privilege_tier: "standard",
-        verdict_zone: "yellow",
-        verdict_headline: "Baseline scan only",
-        verdict_summary:
-          "Running outside Tauri runtime; launch via `cargo tauri dev` for native OS probes.",
-      };
-      statusNote = "Browser preview fallback active";
+      scan =
+        targetSource === "live"
+          ? await runScan(currentRedact)
+          : await loadFixture(targetSource, currentRedact);
+    } catch (err) {
+      errorMsg = err instanceof Error ? err.message : String(err);
     } finally {
       loading = false;
     }
   }
+
+  async function handleSourceChange(nextSource: string) {
+    source = nextSource;
+    await runActiveSource(nextSource, redact);
+  }
+
+  async function handleToggleRedact() {
+    const next = !redact;
+    redact = next;
+    if (!scan) return;
+    try {
+      scan = await setRedaction(source, next);
+    } catch {
+      await runActiveSource(source, next);
+    }
+  }
+
+  function handleToggleTheme() {
+    theme = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = theme;
+  }
+
+  function openDeepDive(category: string) {
+    deepDiveCategory = category;
+    activeTab = "deep_dive";
+  }
+
+  function handleKeydown(event: KeyboardEvent) {
+    const target = event.target as HTMLElement | null;
+    const isTyping =
+      target?.tagName === "INPUT" ||
+      target?.tagName === "TEXTAREA" ||
+      target?.tagName === "SELECT";
+
+    if (event.key === "Escape" && isTyping && target === searchInputEl) {
+      target.blur();
+      return;
+    }
+    if (isTyping || event.metaKey || event.ctrlKey || event.altKey) return;
+
+    if (event.key === "1") {
+      activeTab = "overview";
+    } else if (event.key === "2") {
+      activeTab = "deep_dive";
+    } else if (event.key === "/") {
+      event.preventDefault();
+      activeTab = "deep_dive";
+      queueMicrotask(() => searchInputEl?.focus());
+    } else if (event.key === "r") {
+      void runActiveSource(source, redact);
+    }
+  }
+
+  onMount(async () => {
+    document.documentElement.dataset.theme = theme;
+    fixtures = await listFixtures().catch(() => []);
+    await runActiveSource("live", redact);
+  });
 </script>
 
-<main class="mx-auto flex min-h-screen max-w-[1040px] flex-col gap-6 p-6">
-  <header
-    class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-4"
-  >
-    <div class="flex items-center gap-3">
-      <div
-        class="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
-      >
-        <Laptop size={18} strokeWidth={1.5} class="text-[var(--text-primary)]" />
-      </div>
-      <div>
-        <h1 class="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-          GoodAsNew
-        </h1>
-        <p class="text-xs text-[var(--text-secondary)]">
-          Portable second-hand laptop inspector
-        </p>
-      </div>
-    </div>
+<svelte:window onkeydown={handleKeydown} />
 
-    <div class="flex items-center gap-2">
-      <span
-        class="mono-telemetry inline-flex items-center gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-secondary)]"
-      >
-        <EyeOff size={14} strokeWidth={1.5} />
-        Privacy Shield on
-      </span>
+<main class="mx-auto flex min-h-screen max-w-[1280px] flex-col gap-5 p-4 sm:p-6">
+  <TopBar
+    {activeTab}
+    onTabChange={(tab) => (activeTab = tab)}
+    {source}
+    {fixtures}
+    onSourceChange={handleSourceChange}
+    {redact}
+    onToggleRedact={handleToggleRedact}
+    {theme}
+    onToggleTheme={handleToggleTheme}
+    {loading}
+    onRescan={() => runActiveSource(source, redact)}
+  />
+
+  {#if errorMsg}
+    <section
+      class="flex items-center justify-between gap-4 rounded-xl border border-[var(--status-red-border)] bg-[var(--status-red-tint)] p-4 text-xs"
+    >
+      <div class="flex items-center gap-2 text-[var(--text-primary)]">
+        <AlertCircle size={16} strokeWidth={1.5} style="color: var(--status-red);" />
+        <span>Hardware scan failed: {errorMsg}</span>
+      </div>
       <button
         type="button"
-        onclick={inspectBaseline}
-        disabled={loading}
-        class="pressable inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg bg-[var(--text-primary)] px-3 text-xs font-medium text-[#111214] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        onclick={() => runActiveSource(source, redact)}
+        class="pressable cursor-pointer rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 font-medium text-[var(--text-primary)]"
       >
-        <Wrench size={14} strokeWidth={1.5} />
-        {loading ? "Checking" : "Run baseline check"}
+        Retry
       </button>
-    </div>
-  </header>
+    </section>
+  {/if}
 
-  <section
-    class="rounded-2xl border p-6"
-    style={appInfo?.verdict_zone === "green"
-      ? "background: var(--status-green-tint); border-color: var(--status-green-border);"
-      : "background: var(--status-yellow-tint); border-color: var(--status-yellow-border);"}
-  >
-    <div class="flex items-start justify-between gap-4">
-      <div class="flex flex-col gap-2">
-        <div class="flex items-center gap-2">
-          <CheckCircle2
-            size={18}
-            strokeWidth={1.5}
-            style={appInfo?.verdict_zone === "green"
-              ? "color: var(--status-green);"
-              : "color: var(--status-yellow);"}
-          />
-          <span class="mono-telemetry text-xs font-medium text-[var(--text-secondary)]">
-            Phase 0 · Workspace baseline
-          </span>
-        </div>
-        <h2 class="text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
-          {appInfo ? appInfo.verdict_headline : "Bench ready for Phase 1–10 build"}
-        </h2>
-        <p class="max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
-          {appInfo
-            ? appInfo.verdict_summary
-            : "No telemetry, no installer, and zero background services. Trigger the baseline check to verify the Rust Tauri v2 command bridge."}
+  {#if loading && !scan}
+    <section class="flex flex-col gap-4">
+      <div
+        class="h-36 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6"
+      >
+        <p class="mono-telemetry text-xs text-[var(--text-muted)]">
+          Inspecting battery, storage, memory slots, display EDID, and ownership flags...
         </p>
       </div>
-      {#if appInfo}
-        <span
-          class="mono-telemetry rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
-        >
-          v{appInfo.version}
-        </span>
-      {/if}
-    </div>
-  </section>
+    </section>
+  {:else if scan}
+    <VerdictSeal {source} report={scan.report} verdict={scan.verdict} {redact} />
 
-  <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-    <article
-      class="flex flex-col gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
-    >
-      <div class="flex items-center gap-2 text-[var(--text-secondary)]">
-        <ShieldCheck size={16} strokeWidth={1.5} />
-        <span class="text-xs font-medium">Offline guarantee</span>
-      </div>
-      <p class="mono-telemetry text-lg font-medium text-[var(--text-primary)]">0 network calls</p>
-      <p class="text-xs text-[var(--text-muted)]">Safe to run directly on a seller machine</p>
-    </article>
+    {#if activeTab === "overview"}
+      <ConciseView report={scan.report} verdict={scan.verdict} onOpenDeepDive={openDeepDive} />
+    {:else}
+      <DeepDiveView
+        report={scan.report}
+        initialCategory={deepDiveCategory}
+        bind:searchInputEl
+      />
+    {/if}
+  {/if}
 
-    <article
-      class="flex flex-col gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
-    >
-      <div class="flex items-center gap-2 text-[var(--text-secondary)]">
-        <Laptop size={16} strokeWidth={1.5} />
-        <span class="text-xs font-medium">Target platform</span>
-      </div>
-      <p class="mono-telemetry text-lg font-medium text-[var(--text-primary)]">
-        {appInfo ? `${appInfo.os_name} · ${appInfo.architecture}` : "Win / macOS / Linux"}
-      </p>
-      <p class="text-xs text-[var(--text-muted)]">
-        Tier: {appInfo ? appInfo.privilege_tier : "standard (no admin wall)"}
-      </p>
-    </article>
-
-    <article
-      class="flex flex-col gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
-    >
-      <div class="flex items-center gap-2 text-[var(--text-secondary)]">
-        <Wrench size={16} strokeWidth={1.5} />
-        <span class="text-xs font-medium">Bridge status</span>
-      </div>
-      <p class="text-sm font-medium text-[var(--text-primary)]">{statusNote}</p>
-      <p class="text-xs text-[var(--text-muted)]">Active spec: .agents/PHASES.md</p>
-    </article>
-  </section>
+  <footer
+    class="mono-telemetry mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-4 text-[11px] text-[var(--text-muted)]"
+  >
+    <span>100% offline · Zero telemetry · MIT</span>
+    <span>Shortcuts: 1 Overview · 2 Deep dive · / Filter · r Rescan</span>
+  </footer>
 </main>

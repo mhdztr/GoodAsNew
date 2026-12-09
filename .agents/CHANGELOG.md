@@ -7,6 +7,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ## [Unreleased]
 
+### Added (2026-12-09 — Phases 7 & 8 Desktop Concise Meetup UI & Deep Dive Explorer)
+- Expanded `apps/desktop/src-tauri/src/lib.rs` with `AppState` caching, embedded 6-fixture loader (`list_fixtures`, `load_fixture`), async `run_scan`, instant `set_redaction`, `export_text_report`, and `get_elevate_command`.
+- Implemented Graphite Dark & Light Lab Sheet design tokens in `apps/desktop/src/app.css` following `.agents/DESIGN.md`, `unslop`, `apple-design`, and `emil-design-eng` (4px scale, `tabular-nums`, critically damped ease-out curve, `prefers-reduced-motion` support, zero gradients/glows/emoji).
+- Built `TopBar.svelte`, `VerdictSeal.svelte`, `ConciseView.svelte` (asymmetric findings + battery/security + Memory & Storage Slot Map + platform strip), and `DeepDiveView.svelte` (subsystem rail, `/` instant search, row copy, `HARDWARE_GLOSSARY`, locked Tier-2 elevation disclosures).
+- Added browser-preview fixture fallback in `apps/desktop/src/lib/api.ts` and `vite.config.ts` (`server.fs.allow`).
+- Verified `svelte-check` (0 errors, 0 warnings), `vite build`, anti-slop grep, `cargo clippy --workspace --all-targets -- -D warnings`, and `37` workspace unit tests.
+
 ### Changed (2026-12-07 — README & Brand Polish)
 - Added flat geometric vector emblem (`assets/emblem.svg`) aligned with `.agents/DESIGN.md`.
 - Polished `README.md` with hero emblem, Shields.io CI/security/platform/offline badges, Verdict System overview, inspected hardware matrix, CLI examples, tech stack, and clean public-only repo structure (removed internal `.agents/` and roadmap/progress links), and documented the Public README rule in `.agents/AGENTS.md`.

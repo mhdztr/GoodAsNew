@@ -1,0 +1,261 @@
+export type PrivilegeTier = "standard" | "elevated";
+export type VerdictZone = "green" | "yellow" | "red";
+export type FindingSeverity = "positive" | "info" | "warning" | "critical";
+export type Fixability =
+  | "not_applicable"
+  | "cheap_and_easy"
+  | "moderate_repair"
+  | "permanent_or_expensive"
+  | "dealbreaker_lock";
+
+export interface LockedMetric {
+  field_path: string;
+  reason: string;
+  requires_elevation: boolean;
+}
+
+export interface ProbeMeta {
+  os_name: string;
+  os_version: string;
+  architecture: string;
+  privilege_tier: PrivilegeTier;
+  scan_duration_ms: number;
+  locked_metrics: LockedMetric[];
+  redacted: boolean;
+}
+
+export interface IdentityInfo {
+  manufacturer: string | null;
+  model: string | null;
+  sku: string | null;
+  board_name: string | null;
+  serial_number: string | null;
+  bios_vendor: string | null;
+  bios_version: string | null;
+  bios_date: string | null;
+  hostname: string | null;
+}
+
+export interface BatteryInfo {
+  present: boolean;
+  manufacturer: string | null;
+  chemistry: string | null;
+  manufacture_date: string | null;
+  design_capacity_mwh: number | null;
+  full_charge_capacity_mwh: number | null;
+  health_percent: number | null;
+  cycle_count: number | null;
+  charge_percent: number | null;
+  status: string;
+  voltage_mv: number | null;
+  power_draw_mw: number | null;
+  is_replaceable: boolean | null;
+}
+
+export interface AdapterInfo {
+  connected: boolean;
+  wattage_w: number | null;
+  expected_wattage_w: number | null;
+  usb_pd: boolean | null;
+}
+
+export interface RawSmartAttr {
+  id: number;
+  name: string;
+  raw_value: number;
+  normalized: number | null;
+  threshold: number | null;
+}
+
+export interface SmartHealth {
+  passed: boolean | null;
+  remaining_life_percent: number | null;
+  percentage_used: number | null;
+  available_spare_percent: number | null;
+  power_on_hours: number | null;
+  power_cycles: number | null;
+  unsafe_shutdowns: number | null;
+  total_bytes_written: number | null;
+  temperature_c: number | null;
+  critical_warning_flags: number | null;
+  media_errors: number | null;
+  reallocated_sectors: number | null;
+  pending_sectors: number | null;
+  raw_attributes: RawSmartAttr[];
+}
+
+export interface StorageDrive {
+  device_id: string;
+  model: string;
+  serial_number: string | null;
+  firmware: string | null;
+  capacity_bytes: number;
+  protocol: string;
+  is_removable: boolean | null;
+  is_soldered: boolean | null;
+  pcie_gen: number | null;
+  pcie_lanes_current: number | null;
+  pcie_lanes_max: number | null;
+  smart: SmartHealth | null;
+}
+
+export interface MemorySlot {
+  locator: string;
+  populated: boolean;
+  capacity_bytes: number | null;
+  speed_mts: number | null;
+  memory_type: string | null;
+  form_factor: string | null;
+  manufacturer: string | null;
+  part_number: string | null;
+}
+
+export interface MemoryInfo {
+  total_bytes: number;
+  usable_bytes: number | null;
+  speed_mts: number | null;
+  memory_type: string | null;
+  channel_mode: string | null;
+  total_slots: number | null;
+  occupied_slots: number | null;
+  free_slots: number | null;
+  is_soldered_only: boolean | null;
+  max_capacity_bytes: number | null;
+  slots: MemorySlot[];
+}
+
+export interface ExpansionSlot {
+  name: string;
+  slot_type: string;
+  available: boolean;
+  detail: string | null;
+}
+
+export interface CpuInfo {
+  model: string | null;
+  vendor: string | null;
+  architecture: string | null;
+  physical_cores: number | null;
+  logical_threads: number | null;
+  base_clock_mhz: number | null;
+  boost_clock_mhz: number | null;
+  l3_cache_kb: number | null;
+  virtualization_supported: boolean | null;
+}
+
+export interface FanReading {
+  label: string;
+  rpm: number;
+}
+
+export interface ThermalSnapshot {
+  cpu_temp_c: number | null;
+  gpu_temp_c: number | null;
+  fans: FanReading[];
+  thermal_throttling: boolean | null;
+  power_throttling: boolean | null;
+}
+
+export interface GpuInfo {
+  name: string;
+  vendor: string | null;
+  kind: string;
+  vram_bytes: number | null;
+  driver_version: string | null;
+  pcie_link: string | null;
+  healthy: boolean;
+  error_code: number | null;
+  error_message: string | null;
+}
+
+export interface DisplayInfo {
+  name: string;
+  panel_model_id: string | null;
+  manufacturer_code: string | null;
+  resolution_px: [number, number] | null;
+  refresh_hz: number | null;
+  diagonal_inches: number | null;
+  bit_depth: number | null;
+  hdr_supported: boolean | null;
+  is_internal: boolean;
+}
+
+export interface NetworkInfo {
+  wifi_adapter: string | null;
+  wifi_standard: string | null;
+  wifi_socketed: boolean | null;
+  bluetooth_version: string | null;
+  ethernet_adapter: string | null;
+  mac_addresses: string[];
+}
+
+export interface SecurityInfo {
+  secure_boot: boolean | null;
+  tpm_present: boolean | null;
+  tpm_version: string | null;
+  disk_encryption_enabled: boolean | null;
+  mdm_enrolled: boolean | null;
+  autopilot_or_dep: boolean | null;
+  activation_lock: boolean | null;
+  computrace_active: boolean | null;
+  bios_password_set: boolean | null;
+  os_license_status: string | null;
+}
+
+export interface PhysicalChecklist {
+  dead_pixels_passed: boolean | null;
+  keyboard_passed: boolean | null;
+  audio_mic_passed: boolean | null;
+  webcam_passed: boolean | null;
+  ports_checked: string[];
+  notes: string | null;
+}
+
+export interface SystemReport {
+  schema_version: string;
+  collected_at: string;
+  probe_meta: ProbeMeta;
+  identity: IdentityInfo;
+  battery: BatteryInfo | null;
+  adapter: AdapterInfo | null;
+  storage: StorageDrive[];
+  memory: MemoryInfo;
+  expansion_slots: ExpansionSlot[];
+  cpu: CpuInfo;
+  thermals: ThermalSnapshot;
+  gpus: GpuInfo[];
+  displays: DisplayInfo[];
+  network: NetworkInfo;
+  security: SecurityInfo;
+  physical_checklist: PhysicalChecklist | null;
+}
+
+export interface Finding {
+  id: string;
+  category: string;
+  severity: FindingSeverity;
+  fixability: Fixability;
+  title: string;
+  detail: string;
+  leverage_note: string | null;
+}
+
+export interface Verdict {
+  zone: VerdictZone;
+  headline: string;
+  summary: string;
+  score: number;
+  findings: Finding[];
+}
+
+export interface ScanResult {
+  source: string;
+  report: SystemReport;
+  verdict: Verdict;
+}
+
+export interface FixtureMeta {
+  id: string;
+  label: string;
+  hint: string;
+}
