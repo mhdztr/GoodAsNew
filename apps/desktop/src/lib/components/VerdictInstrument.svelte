@@ -10,11 +10,22 @@
     report: SystemReport;
     verdict: Verdict;
     redact: boolean;
+    elevating: boolean;
+    onRunElevatedScan: () => void;
     onOpenListingCard: () => void;
     onNotify: (msg: string, chime?: boolean) => void;
   }
 
-  let { source, report, verdict, redact, onOpenListingCard, onNotify }: Props = $props();
+  let {
+    source,
+    report,
+    verdict,
+    redact,
+    elevating,
+    onRunElevatedScan,
+    onOpenListingCard,
+    onNotify,
+  }: Props = $props();
 
   let exportOpen = $state(false);
   let showElevateHelp = $state(false);
@@ -337,7 +348,7 @@
 
   {#if report.probe_meta.locked_metrics.length > 0}
     <div class="surface-lit flex flex-col gap-3 rounded-xl px-4 py-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2 text-[13px] text-[var(--text-secondary)]">
           <Lock size={16} strokeWidth={1.5} class="shrink-0 text-[var(--text-muted)]" />
           <span>
@@ -349,13 +360,26 @@
           </span>
         </div>
 
-        <button
-          type="button"
-          onclick={toggleElevateHelp}
-          class="cursor-pointer text-[13px] font-medium text-[var(--text-primary)] hover:underline"
-        >
-          {showElevateHelp ? "Hide command" : "Elevated scan command"}
-        </button>
+        <div class="flex items-center gap-3">
+          {#if source === "live"}
+            <button
+              type="button"
+              onclick={onRunElevatedScan}
+              disabled={elevating}
+              class="pressable inline-flex h-8 cursor-pointer items-center rounded-lg bg-[var(--accent-btn-bg)] px-3 text-[12px] font-medium text-[var(--accent-btn-fg)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {elevating ? "Authenticating" : "Run elevated scan"}
+            </button>
+          {/if}
+
+          <button
+            type="button"
+            onclick={toggleElevateHelp}
+            class="cursor-pointer text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          >
+            {showElevateHelp ? "Hide CLI" : "CLI command"}
+          </button>
+        </div>
       </div>
 
       {#if showElevateHelp}

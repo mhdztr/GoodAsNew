@@ -1,10 +1,12 @@
+use std::ffi::OsString;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use goodasnew_core::{
-    HardwareProbe, PhysicalChecklist, SystemReport, Verdict, evaluate_verdict, export_html,
-    export_markdown, redact_report,
+    HardwareProbe, PhysicalChecklist, PrivilegeTier, SystemReport, Verdict, evaluate_verdict,
+    export_html, export_markdown, redact_report,
 };
 use serde::Serialize;
 use tauri::State;
@@ -143,24 +145,287 @@ fn find_fixture(id: &str) -> Result<SystemReport, String> {
     serde_json::from_str(json).map_err(|err| format!("invalid fixture '{id}': {err}"))
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ProbeHelperAction {
+    Stdout,
+    File(PathBuf),
+}
+
+fn parse_probe_helper_args<I>(args: I) -> Result<Option<ProbeHelperAction>, String>
+where
+    I: IntoIterator<Item = OsString>,
+{
+    let mut iter = args.into_iter().skip(1);
+    while let Some(arg) = iter.next() {
+        if arg == "--probe-json" {
+            return Ok(Some(ProbeHelperAction::Stdout));
+        }
+        if arg == "--probe-json-out" {
+            let path = iter
+                .next()
+                .ok_or_else(|| "--probe-json-out requires an output file path".to_string())?;
+            return Ok(Some(ProbeHelperAction::File(PathBuf::from(path))));
+        }
+    }
+    Ok(None)
+}
+
+/// Runs headless probe mode when invoked with `--probe-json` or `--probe-json-out <path>`.
+pub fn maybe_run_probe_helper() -> Option<i32> {
+    let action = match parse_probe_helper_args(std::env::args_os()) {
+        Ok(Some(action)) => action,
+        Ok(None) => return None,
+        Err(err) => {
+            eprintln!("goodasnew-desktop: {err}");
+            return Some(2);
+        }
+    };
+
+    let report = match active_probe().probe_all() {
+        Ok(report) => report,
+        Err(err) => {
+            eprintln!("goodasnew-desktop: probe failed: {err}");
+            return Some(1);
+        }
+    };
+
+    let json = match serde_json::to_string(&report) {
+        Ok(json) => json,
+        Err(err) => {
+            eprintln!("goodasnew-desktop: serialization failed: {err}");
+            return Some(1);
+        }
+    };
+
+    match action {
+        ProbeHelperAction::Stdout => {
+            println!("{json}");
+            Some(0)
+        }
+        ProbeHelperAction::File(path) => match std::fs::write(&path, json) {
+            Ok(()) => Some(0),
+            Err(err) => {
+                eprintln!(
+                    "goodasnew-desktop: failed writing {}: {err}",
+                    path.display()
+                );
+                Some(1)
+            }
+        },
+    }
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn escape_posix_single_quoted(s: &str) -> String {
+    format!("'{}'", s.replace('\'', "'\"'\"'"))
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn escape_applescript_string(s: &str) -> String {
+    s.replace('\\', "\\\\").replace('"', "\\\"")
+}
+
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn escape_powershell_single_quoted(s: &str) -> String {
+    s.replace('\'', "''")
+}
+
+#[cfg(target_os = "linux")]
+fn run_elevated_probe() -> Result<SystemReport, String> {
+    let exe = match std::env::var_os("APPIMAGE") {
+        Some(path) => PathBuf::from(path),
+        None => std::env::current_exe().map_err(|e| format!("failed locating binary: {e}"))?,
+    };
+
+    let output = match std::process::Command::new("pkexec")
+        .arg(&exe)
+        .arg("--probe-json")
+        .output()
+    {
+        Ok(out) => out,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            return Err(
+                "pkexec is not installed on this system; use the manual CLI command instead"
+                    .to_string(),
+            );
+        }
+        Err(err) => return Err(format!("failed launching pkexec: {err}")),
+    };
+
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let lower = stderr.to_ascii_lowercase();
+        if matches!(output.status.code(), Some(126))
+            || lower.contains("dismissed")
+            || lower.contains("canceled")
+            || lower.contains("cancelled")
+        {
+            return Err("Authentication cancelled".to_string());
+        }
+        if matches!(output.status.code(), Some(127)) && lower.contains("no authentication agent") {
+            return Err(
+                "No desktop Polkit authentication agent available; use the manual CLI command"
+                    .to_string(),
+            );
+        }
+        let msg = stderr.trim();
+        return Err(if msg.is_empty() {
+            format!(
+                "elevated probe exited with status {:?}",
+                output.status.code()
+            )
+        } else {
+            format!("elevated probe failed: {msg}")
+        });
+    }
+
+    serde_json::from_slice(&output.stdout)
+        .map_err(|err| format!("failed parsing elevated probe output: {err}"))
+}
+
+#[cfg(target_os = "macos")]
+fn run_elevated_probe() -> Result<SystemReport, String> {
+    let exe = std::env::current_exe().map_err(|e| format!("failed locating binary: {e}"))?;
+    let cmd = format!(
+        "{} --probe-json",
+        escape_posix_single_quoted(&exe.to_string_lossy())
+    );
+    let script = format!(
+        "do shell script \"{}\" with administrator privileges",
+        escape_applescript_string(&cmd)
+    );
+
+    let output = std::process::Command::new("osascript")
+        .args(["-e", &script])
+        .output()
+        .map_err(|err| format!("failed launching macOS administrator prompt: {err}"))?;
+
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        if stderr.contains("-128") || stderr.to_ascii_lowercase().contains("user canceled") {
+            return Err("Authentication cancelled".to_string());
+        }
+        let msg = stderr.trim();
+        return Err(if msg.is_empty() {
+            "elevated scan failed".to_string()
+        } else {
+            format!("elevated scan failed: {msg}")
+        });
+    }
+
+    serde_json::from_slice(&output.stdout)
+        .map_err(|err| format!("failed parsing elevated probe output: {err}"))
+}
+
+#[cfg(target_os = "windows")]
+struct TempFileGuard(PathBuf);
+
+#[cfg(target_os = "windows")]
+impl Drop for TempFileGuard {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn run_elevated_probe() -> Result<SystemReport, String> {
+    use std::os::windows::process::CommandExt;
+    use std::time::SystemTime;
+
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+    let exe = std::env::current_exe().map_err(|e| format!("failed locating binary: {e}"))?;
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let tmp_path = std::env::temp_dir().join(format!(
+        "goodasnew-probe-{}-{stamp}.json",
+        std::process::id()
+    ));
+    let _guard = TempFileGuard(tmp_path.clone());
+
+    let ps_cmd = format!(
+        "$p = Start-Process -FilePath '{}' -ArgumentList '--probe-json-out','{}' -Verb RunAs -Wait -PassThru -WindowStyle Hidden; exit $p.ExitCode",
+        escape_powershell_single_quoted(&exe.to_string_lossy()),
+        escape_powershell_single_quoted(&tmp_path.to_string_lossy()),
+    );
+
+    let output = std::process::Command::new("powershell.exe")
+        .args([
+            "-NoLogo",
+            "-NoProfile",
+            "-NonInteractive",
+            "-WindowStyle",
+            "Hidden",
+            "-Command",
+            &ps_cmd,
+        ])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|err| format!("failed launching UAC prompt: {err}"))?;
+
+    if !output.status.success() || !tmp_path.exists() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let lower = stderr.to_ascii_lowercase();
+        if lower.contains("canceled by the user")
+            || lower.contains("cancelled by the user")
+            || lower.contains("1223")
+        {
+            return Err("Authentication cancelled".to_string());
+        }
+        let msg = stderr.trim();
+        return Err(if msg.is_empty() {
+            "elevated UAC scan failed".to_string()
+        } else {
+            format!("elevated UAC scan failed: {msg}")
+        });
+    }
+
+    let bytes = std::fs::read(&tmp_path)
+        .map_err(|err| format!("failed reading elevated probe output: {err}"))?;
+    serde_json::from_slice(&bytes)
+        .map_err(|err| format!("failed parsing elevated probe output: {err}"))
+}
+
+fn store_live_report(
+    raw: SystemReport,
+    redact: bool,
+    state: &State<'_, AppState>,
+) -> Result<ScanResult, String> {
+    let mut guard = state
+        .last_raw_report
+        .lock()
+        .map_err(|_| "state lock poisoned".to_string())?;
+    let prev_checklist = guard.as_ref().and_then(|r| r.physical_checklist.clone());
+    let mut updated = raw;
+    updated.physical_checklist = prev_checklist;
+    *guard = Some(updated.clone());
+    Ok(build_scan_result("live".to_string(), &updated, redact))
+}
+
 #[tauri::command]
 async fn run_scan(redact: bool, state: State<'_, AppState>) -> Result<ScanResult, String> {
     let raw = tauri::async_runtime::spawn_blocking(|| active_probe().probe_all())
         .await
         .map_err(|err| format!("scan task failed: {err}"))?
         .map_err(|err| err.to_string())?;
+    store_live_report(raw, redact, &state)
+}
 
-    {
-        let mut guard = state
-            .last_raw_report
-            .lock()
-            .map_err(|_| "state lock poisoned".to_string())?;
-        let prev_checklist = guard.as_ref().and_then(|r| r.physical_checklist.clone());
-        let mut updated = raw.clone();
-        updated.physical_checklist = prev_checklist;
-        *guard = Some(updated.clone());
-        Ok(build_scan_result("live".to_string(), &updated, redact))
-    }
+#[tauri::command]
+async fn run_elevated_scan(redact: bool, state: State<'_, AppState>) -> Result<ScanResult, String> {
+    let raw = tauri::async_runtime::spawn_blocking(|| {
+        let probe = active_probe();
+        if probe.current_privilege() == PrivilegeTier::Elevated {
+            probe.probe_all().map_err(|err| err.to_string())
+        } else {
+            run_elevated_probe()
+        }
+    })
+    .await
+    .map_err(|err| format!("elevated scan task failed: {err}"))??;
+    store_live_report(raw, redact, &state)
 }
 
 #[tauri::command]
@@ -391,6 +656,7 @@ pub fn run() {
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             run_scan,
+            run_elevated_scan,
             load_fixture,
             list_fixtures,
             set_redaction,
@@ -439,6 +705,47 @@ mod tests {
         assert_eq!(
             redacted.report.identity.serial_number.as_deref(),
             Some("••••-••••-3456")
+        );
+    }
+
+    #[test]
+    fn parses_probe_helper_flags_and_escapes_shell_arguments() {
+        assert_eq!(
+            parse_probe_helper_args([OsString::from("goodasnew-desktop")]).unwrap(),
+            None
+        );
+        assert_eq!(
+            parse_probe_helper_args([
+                OsString::from("goodasnew-desktop"),
+                OsString::from("--probe-json")
+            ])
+            .unwrap(),
+            Some(ProbeHelperAction::Stdout)
+        );
+        assert_eq!(
+            parse_probe_helper_args([
+                OsString::from("goodasnew-desktop"),
+                OsString::from("--probe-json-out"),
+                OsString::from("/tmp/out.json")
+            ])
+            .unwrap(),
+            Some(ProbeHelperAction::File(PathBuf::from("/tmp/out.json")))
+        );
+        assert!(
+            parse_probe_helper_args([
+                OsString::from("goodasnew-desktop"),
+                OsString::from("--probe-json-out")
+            ])
+            .is_err()
+        );
+        assert_eq!(
+            escape_posix_single_quoted("/tmp/My 'App'/bin"),
+            "'/tmp/My '\"'\"'App'\"'\"'/bin'"
+        );
+        assert_eq!(escape_applescript_string("a\"b\\c"), "a\\\"b\\\\c");
+        assert_eq!(
+            escape_powershell_single_quoted("C:\\Users\\O'Brien\\app.exe"),
+            "C:\\Users\\O''Brien\\app.exe"
         );
     }
 }

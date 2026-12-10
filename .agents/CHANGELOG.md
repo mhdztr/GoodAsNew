@@ -7,6 +7,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ## [Unreleased]
 
+### Added (2026-12-10 — In-App OS-Native Elevated Scan)
+- Added headless `--probe-json` and `--probe-json-out <path>` self-probe modes to `apps/desktop/src-tauri/src/{main,lib}.rs` so `goodasnew-desktop` executes elevated Tier-2 hardware probes on demand without leaving the GUI or invoking an external CLI.
+- Implemented cross-platform OS-native privilege escalation in `run_elevated_scan`: `pkexec` (Polkit) on Linux (handling AppImage FUSE paths and cancel/agent errors), `osascript` administrator prompt (Touch ID / password) on macOS, and hidden PowerShell `Start-Process -Verb RunAs` (UAC) with RAII temp-file cleanup on Windows.
+- Added `runElevatedScan` in `apps/desktop/src/lib/api.ts` and one-click **Run elevated scan** controls in `VerdictInstrument.svelte` and `DeepDiveView.svelte` (preserving physical meetup checklists and keeping CLI fallback commands collapsible).
+
 ### Changed (2026-12-10 — Studio Instrument & Tactile Delight Pass via `/unslop` + `/delight`)
 - Upgraded surfaces to lit Studio Instrument depth in `app.css` (`#0b0b0d` rail, `#101012` canvas, `#151518` `.surface-lit` plates with specular top highlight, `.nav-active-pill` vertical neutral tone shift, and Light Lab Sheet warm paper equivalents) and added `@fontsource/ibm-plex-sans/latin-300.css` for split-tone display headers.
 - Replaced the boxed sidebar and native `<select>` with a serene `240px` rail (`Sidebar.svelte`: Search trigger, `Inspect` nav, live color-coded `Subsystems` health rows) paired with a `56px` utility bar containing a custom `MachineSwitcher.svelte` popover.

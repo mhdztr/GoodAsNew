@@ -13,14 +13,20 @@
   import type { SystemReport } from "../types";
 
   interface Props {
+    source: string;
     report: SystemReport;
+    elevating: boolean;
+    onRunElevatedScan: () => void;
     initialCategory?: string;
     searchInputEl?: HTMLInputElement | null;
     onNotify: (msg: string, chime?: boolean) => void;
   }
 
   let {
+    source,
     report,
+    elevating,
+    onRunElevatedScan,
     initialCategory = "all",
     searchInputEl = $bindable(null),
     onNotify,
@@ -515,6 +521,17 @@
       <span class="mono-telemetry text-[12px] text-[var(--text-muted)]">
         {plural(filteredRows.length, "row")}
       </span>
+
+      {#if source === "live" && report.probe_meta.locked_metrics.length > 0}
+        <button
+          type="button"
+          onclick={onRunElevatedScan}
+          disabled={elevating}
+          class="pressable inline-flex h-9 cursor-pointer items-center rounded-lg bg-[var(--accent-btn-bg)] px-3 text-[13px] font-medium text-[var(--accent-btn-fg)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {elevating ? "Authenticating" : "Run elevated scan"}
+        </button>
+      {/if}
     </div>
   </header>
 

@@ -132,6 +132,13 @@ export async function runScan(redact: boolean): Promise<ScanResult> {
   };
 }
 
+export async function runElevatedScan(redact: boolean): Promise<ScanResult> {
+  if (isTauriRuntime()) {
+    return invoke<ScanResult>("run_elevated_scan", { redact });
+  }
+  throw new Error("Elevated scan requires the desktop app");
+}
+
 export async function loadFixture(id: string, redact: boolean): Promise<ScanResult> {
   if (isTauriRuntime()) {
     return invoke<ScanResult>("load_fixture", { id, redact });

@@ -4,6 +4,7 @@
   import {
     listFixtures,
     loadFixture,
+    runElevatedScan,
     runScan,
     setRedaction,
     updatePhysicalChecklist,
@@ -29,6 +30,7 @@
   let theme = $state<"dark" | "light">("dark");
   let soundOn = $state(isSoundEnabled());
   let loading = $state(true);
+  let elevating = $state(false);
   let errorMsg = $state<string | null>(null);
   let showListingCard = $state(false);
   let showShortcuts = $state(false);
@@ -75,6 +77,27 @@
       errorMsg = err instanceof Error ? err.message : String(err);
     } finally {
       loading = false;
+    }
+  }
+
+  async function handleElevatedScan() {
+    if (elevating) return;
+    elevating = true;
+    try {
+      const next = await runElevatedScan(redact);
+      source = "live";
+      scan = next;
+      errorMsg = null;
+      showToast("Elevated scan complete — full telemetry verified", true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.toLowerCase().includes("cancel")) {
+        showToast("Authentication cancelled");
+      } else {
+        errorMsg = msg;
+      }
+    } finally {
+      elevating = false;
     }
   }
 
@@ -324,6 +347,8 @@
                 report={scan.report}
                 verdict={scan.verdict}
                 {redact}
+                {elevating}
+                onRunElevatedScan={handleElevatedScan}
                 onOpenListingCard={() => {
                   showListingCard = true;
                   playTick();
@@ -339,7 +364,10 @@
           {:else if activeTab === "deep_dive"}
             <div class="bench-enter">
               <DeepDiveView
+                {source}
                 report={scan.report}
+                {elevating}
+                onRunElevatedScan={handleElevatedScan}
                 initialCategory={deepDiveCategory}
                 bind:searchInputEl
                 onNotify={showToast}
