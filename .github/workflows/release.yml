@@ -89,7 +89,7 @@ jobs:
             rm -f release-artifacts/goodasnew
           fi
 
-          find target -path "*/bundle/*" -type f \( -name "*.AppImage" -o -name "*.dmg" -o -name "*.exe" -o -name "*.msi" -o -name "*.deb" \) -exec cp {} release-artifacts/ \;
+          find target -path "*/bundle/*" -type f ! -name "linuxdeploy*" \( -name "*.AppImage" -o -name "*.dmg" -o -name "*.exe" -o -name "*.msi" -o -name "*.deb" \) -exec cp {} release-artifacts/ \;
           test -n "$(ls -A release-artifacts)"
           ls -lh release-artifacts
 

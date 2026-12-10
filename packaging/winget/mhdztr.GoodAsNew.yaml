@@ -1,5 +1,5 @@
 PackageIdentifier: mhdztr.GoodAsNew
-PackageVersion: 1.0.0
+PackageVersion: 1.1.0
 PackageLocale: en-US
 Publisher: mhdztr
 PublisherUrl: https://github.com/mhdztr
@@ -17,7 +17,7 @@ Tags:
 Installers:
   - Architecture: x64
     InstallerType: nullsoft
-    InstallerUrl: https://github.com/mhdztr/GoodAsNew/releases/download/v1.0.0/GoodAsNew_1.0.0_x64-setup.exe
+    InstallerUrl: https://github.com/mhdztr/GoodAsNew/releases/download/v1.1.0/GoodAsNew_1.1.0_x64-setup.exe
     InstallerSha256: REPLACE_WITH_RELEASE_SHA256
 ManifestType: singleton
 ManifestVersion: 1.6.0

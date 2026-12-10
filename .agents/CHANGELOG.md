@@ -5,7 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ---
 
-## [Unreleased]
+## [1.1.0] - 2026-12-10
+
+### Added (Packaging & Release Hygiene)
+- Bumped workspace, desktop app, CLI, README download links, and package manager manifests (`packaging/{scoop,winget,homebrew,aur}`) to `1.1.0`.
+- Filtered internal `linuxdeploy*` helper AppImages out of `.github/workflows/release.yml` artifact collection and added `polkit` as an optional dependency for in-app elevation in `packaging/aur/PKGBUILD`.
 
 ### Added (2026-12-10 — In-App OS-Native Elevated Scan)
 - Added headless `--probe-json` and `--probe-json-out <path>` self-probe modes to `apps/desktop/src-tauri/src/{main,lib}.rs` so `goodasnew-desktop` executes elevated Tier-2 hardware probes on demand without leaving the GUI or invoking an external CLI.

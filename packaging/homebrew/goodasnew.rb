@@ -1,5 +1,5 @@
 cask "goodasnew" do
-  version "1.0.0"
+  version "1.1.0"
   sha256 :no_check # Replace with SHA256 from SHA256SUMS.txt after release publish
 
   url "https://github.com/mhdztr/GoodAsNew/releases/download/v#{version}/GoodAsNew_#{version}_universal.dmg"

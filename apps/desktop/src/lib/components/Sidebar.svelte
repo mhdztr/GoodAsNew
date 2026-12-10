@@ -268,6 +268,6 @@
       <span class="h-1.5 w-1.5 rounded-full" style="background: var(--status-green);"></span>
       <span>Offline</span>
     </span>
-    <span>v1.0</span>
+    <span>v1.1</span>
   </div>
 </aside>

@@ -1,12 +1,13 @@
 # Maintainer: mhdztr <zakkithoriq@gmail.com>
 pkgname=goodasnew-bin
-pkgver=1.0.0
+pkgver=1.1.0
 pkgrel=1
 pkgdesc="Lightweight offline hardware condition & dealbreaker inspector for second-hand laptops"
 arch=('x86_64')
 url="https://github.com/mhdztr/GoodAsNew"
 license=('MIT')
 depends=('gtk3' 'webkit2gtk-4.1')
+optdepends=('polkit: in-app elevated hardware scan via pkexec')
 provides=('goodasnew')
 conflicts=('goodasnew')
 source=("goodasnew-${pkgver}.tar.gz::https://github.com/mhdztr/GoodAsNew/releases/download/v${pkgver}/goodasnew-linux-x64.tar.gz")
