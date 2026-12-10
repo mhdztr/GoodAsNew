@@ -45,8 +45,8 @@ const LIGHT_PALETTE: CardPalette = {
   red: "#DC2626",
 };
 
-const SANS = '"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-const MONO = '"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
+const SANS = '"DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+const MONO = '"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace';
 
 function roundRect(
   ctx: CanvasRenderingContext2D,
@@ -150,23 +150,18 @@ export function renderListingCardCanvas(
   ctx.fill();
   ctx.stroke();
 
-  // Status dot + Zone tag + Machine identity
-  ctx.fillStyle = statusAccent;
-  ctx.beginPath();
-  ctx.arc(pad + 28, bannerY + 29, 4.5, 0, Math.PI * 2);
-  ctx.fill();
-
   const zoneText = `${verdict.zone[0].toUpperCase()}${verdict.zone.slice(1)} zone`;
-  ctx.font = `500 13px ${MONO}`;
+  ctx.font = `500 13px ${SANS}`;
   ctx.fillStyle = statusAccent;
-  ctx.fillText(zoneText, pad + 42, bannerY + 34);
+  ctx.fillText(zoneText, pad + 24, bannerY + 34);
 
   const modelTitle = formatIdentityTitle(report.identity);
-  ctx.font = `500 13px ${MONO}`;
+  ctx.font = `500 13px ${SANS}`;
   ctx.fillStyle = pal.muted;
   const textAreaW = innerW - 180;
-  const clippedModel = truncateToWidth(ctx, `·  ${modelTitle}`, textAreaW - 140);
-  ctx.fillText(clippedModel, pad + 132, bannerY + 34);
+  const zoneW = ctx.measureText(zoneText).width;
+  const clippedModel = truncateToWidth(ctx, `·  ${modelTitle}`, textAreaW - zoneW - 24);
+  ctx.fillText(clippedModel, pad + 24 + zoneW + 14, bannerY + 34);
 
   ctx.font = `500 32px ${SANS}`;
   ctx.fillStyle = pal.text;
@@ -176,33 +171,36 @@ export function renderListingCardCanvas(
   ctx.fillStyle = pal.secondary;
   drawTruncatedText(ctx, verdict.summary, pad + 24, bannerY + 104, textAreaW);
 
-  // 24-tick radial score dial on right side of banner
+  // Clean minimal score ring on right side of banner (zero radial ticks / dots)
   const dialCx = width - pad - 74;
   const dialCy = bannerY + bannerH / 2 + 4;
-  const ticks = 24;
-  const activeTicks = Math.round((Math.max(0, Math.min(100, verdict.score)) / 100) * ticks);
-  for (let i = 0; i < ticks; i++) {
-    const deg = -210 + (i / (ticks - 1)) * 240;
-    const rad = (deg * Math.PI) / 180;
-    const rIn = 34;
-    const rOut = 43;
+  const ringR = 40;
+  const startAngle = (150 * Math.PI) / 180;
+  const sweep = (240 * Math.PI) / 180;
+  const progressEnd = startAngle + sweep * (Math.max(0, Math.min(100, verdict.score)) / 100);
+
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(dialCx, dialCy, ringR, startAngle, startAngle + sweep);
+  ctx.strokeStyle = pal.borderStrong;
+  ctx.stroke();
+
+  if (verdict.score > 0) {
     ctx.beginPath();
-    ctx.moveTo(dialCx + Math.cos(rad) * rIn, dialCy + Math.sin(rad) * rIn);
-    ctx.lineTo(dialCx + Math.cos(rad) * rOut, dialCy + Math.sin(rad) * rOut);
-    ctx.strokeStyle = i < activeTicks ? statusAccent : pal.borderStrong;
-    ctx.lineWidth = i < activeTicks ? 2.4 : 1.5;
-    ctx.lineCap = "round";
+    ctx.arc(dialCx, dialCy, ringR, startAngle, progressEnd);
+    ctx.strokeStyle = statusAccent;
     ctx.stroke();
   }
 
   ctx.fillStyle = pal.text;
-  ctx.font = `500 26px ${MONO}`;
+  ctx.font = `500 24px ${SANS}`;
   const scoreTxt = `${verdict.score}`;
   const scoreW = ctx.measureText(scoreTxt).width;
   ctx.fillText(scoreTxt, dialCx - scoreW / 2, dialCy + 7);
 
   ctx.fillStyle = pal.muted;
-  ctx.font = `400 11px ${MONO}`;
+  ctx.font = `400 11px ${SANS}`;
   const denomTxt = "/100";
   const denomW = ctx.measureText(denomTxt).width;
   ctx.fillText(denomTxt, dialCx - denomW / 2, dialCy + 23);

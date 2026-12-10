@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ---
 
+## [Unreleased]
+
+### Changed (2026-12-10 — DM Sans Typography & Zero Colored Dots)
+- Swapped `@fontsource/ibm-plex-sans` and `@fontsource/ibm-plex-mono` for offline `@fontsource/dm-sans` (`400`/`500`/`600`) and `@fontsource/jetbrains-mono` (`400`/`500`), adding a `.tabular-nums` utility in `app.css` so UI figures render in clean tabular `DM Sans` while technical IDs/keycaps keep `JetBrains Mono`.
+- Removed every colored `rounded-full` status dot and SVG/Canvas dot across `Sidebar.svelte`, `MachineSwitcher.svelte`, `VerdictInstrument.svelte`, `ConciseView.svelte`, `ThermalStressTester.svelte`, and `listingCard.ts`.
+- Replaced forced-tactical gauge tick marks, track ruler lines, and labels (`Subsystem calibration`, `Bench`, `Lab sheet`) with clean minimal progress arcs/bars and plain typography across the desktop UI and PNG card.
+
+---
+
 ## [1.1.0] - 2026-12-10
 
 ### Added (Packaging & Release Hygiene)

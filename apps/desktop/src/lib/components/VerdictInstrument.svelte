@@ -54,7 +54,6 @@
 
     const step = (now: number) => {
       const t = Math.min(1, (now - started) / duration);
-      // Ease-out-quart
       const eased = 1 - Math.pow(1 - t, 4);
       displayedScore = Math.round(startVal + (target - startVal) * eased);
       if (t < 1) {
@@ -95,34 +94,11 @@
     return "0 dealbreakers";
   });
 
-  // 28 calibration ticks + smooth SVG gauge arc (240deg sweep from -210deg to +30deg)
-  const TICK_COUNT = 28;
+  // Clean 240deg progress ring (-210deg to +30deg)
   const RADIUS = 48;
   const ARC_TOTAL = (240 / 360) * 2 * Math.PI * RADIUS;
   const ARC_CIRCUMFERENCE = 2 * Math.PI * RADIUS;
   const activeArcLength = $derived((Math.max(0, Math.min(100, verdict.score)) / 100) * ARC_TOTAL);
-  const filledTicks = $derived(
-    Math.round((Math.max(0, Math.min(100, verdict.score)) / 100) * TICK_COUNT),
-  );
-
-  const dialTicks = $derived.by(() => {
-    const cx = 66;
-    const cy = 66;
-    const rOuter = 61;
-    const rInner = 56;
-    return Array.from({ length: TICK_COUNT }, (_, i) => {
-      const deg = -210 + (i / (TICK_COUNT - 1)) * 240;
-      const rad = (deg * Math.PI) / 180;
-      return {
-        i,
-        x1: (cx + Math.cos(rad) * rInner).toFixed(2),
-        y1: (cy + Math.sin(rad) * rInner).toFixed(2),
-        x2: (cx + Math.cos(rad) * rOuter).toFixed(2),
-        y2: (cy + Math.sin(rad) * rOuter).toFixed(2),
-        active: i < filledTicks,
-      };
-    });
-  });
 
   async function copySummary() {
     const lines = [
@@ -168,7 +144,7 @@
 
   async function copyElevateCmd() {
     await navigator.clipboard?.writeText(elevateCommand).catch(() => {});
-    onNotify("Copied elevated scan command");
+    onNotify("Copied CLI command");
   }
 
   function handleWindowClick() {
@@ -187,11 +163,8 @@
 <header class="flex flex-col gap-6 border-b border-[var(--border-hairline)] pb-8">
   <div class="flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
     <div class="flex min-w-0 flex-1 flex-col gap-3">
-      <div class="mono-telemetry flex flex-wrap items-center gap-3 text-[12px] text-[var(--text-secondary)]">
-        <span class="inline-flex items-center gap-2 font-medium" style="color: {statusColor};">
-          <span class="h-2 w-2 rounded-full" style="background: {statusColor};"></span>
-          <span>{zoneLabel}</span>
-        </span>
+      <div class="tabular-nums flex flex-wrap items-center gap-3 text-[13px] text-[var(--text-secondary)]">
+        <span class="font-medium" style="color: {statusColor};">{zoneLabel}</span>
         <span class="text-[var(--text-muted)]">·</span>
         <span>{issueTag}</span>
         <span class="text-[var(--text-muted)]">·</span>
@@ -202,10 +175,10 @@
         {/if}
       </div>
 
-      <!-- Split-tone Display Headline -->
-      <h1 class="flex flex-wrap items-baseline gap-3 text-[36px] leading-[1.08] tracking-[-0.025em]">
-        <span class="font-normal text-[var(--text-primary)]">{verdict.headline}</span>
-        <span class="mono-telemetry font-light text-[var(--text-muted)]">{displayedScore}</span>
+      <h1
+        class="text-[32px] leading-[1.12] font-medium tracking-[-0.02em] text-[var(--text-primary)]"
+      >
+        {verdict.headline}
       </h1>
 
       <p class="max-w-[58ch] text-[14px] leading-[1.55] text-[var(--text-secondary)]">
@@ -213,18 +186,17 @@
       </p>
 
       <div
-        class="mono-telemetry flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--text-muted)]"
+        class="tabular-nums flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--text-muted)]"
       >
         <span class="font-medium break-words text-[var(--text-primary)]">{modelTitle}</span>
         <span>·</span>
         <span>{report.probe_meta.os_version} ({report.probe_meta.architecture})</span>
         {#if report.identity.serial_number}
           <span>·</span>
-          <span>S/N {report.identity.serial_number}</span>
+          <span class="mono-telemetry">S/N {report.identity.serial_number}</span>
         {/if}
       </div>
 
-      <!-- One Primary + One Secondary Action -->
       <div class="flex flex-wrap items-center gap-3 pt-1">
         <button
           type="button"
@@ -290,58 +262,42 @@
       </div>
     </div>
 
-    <!-- Borderless Calibrated Instrument Arc (Moment #1) -->
+    <!-- Clean Minimal Score Ring -->
     <div
-      class="relative flex h-[132px] w-[132px] shrink-0 items-center justify-center"
+      class="relative flex h-28 w-28 shrink-0 items-center justify-center"
       aria-label={`Condition score ${verdict.score} out of 100`}
     >
-      <svg viewBox="0 0 132 132" class="h-full w-full" aria-hidden="true">
-        {#each dialTicks as t (t.i)}
-          <line
-            x1={t.x1}
-            y1={t.y1}
-            x2={t.x2}
-            y2={t.y2}
-            stroke={t.active ? statusColor : "var(--border-strong)"}
-            stroke-width={t.active ? "1.6" : "1"}
-            stroke-linecap="round"
-            style="transition: stroke 260ms var(--ease-out);"
-          />
-        {/each}
-
-        <!-- Base track arc -->
+      <svg viewBox="0 0 120 120" class="h-full w-full" aria-hidden="true">
         <circle
-          cx="66"
-          cy="66"
+          cx="60"
+          cy="60"
           r={RADIUS}
           fill="none"
           stroke="var(--border-hairline)"
-          stroke-width="4"
+          stroke-width="5"
           stroke-dasharray={`${ARC_TOTAL} ${ARC_CIRCUMFERENCE}`}
           stroke-linecap="round"
-          transform="rotate(150 66 66)"
+          transform="rotate(150 60 60)"
         />
-
-        <!-- Active animated score arc -->
         <circle
-          cx="66"
-          cy="66"
+          cx="60"
+          cy="60"
           r={RADIUS}
           fill="none"
           stroke={statusColor}
-          stroke-width="4"
+          stroke-width="5"
           stroke-dasharray={`${activeArcLength} ${ARC_CIRCUMFERENCE}`}
           stroke-linecap="round"
-          transform="rotate(150 66 66)"
+          transform="rotate(150 60 60)"
           style="transition: stroke-dasharray 420ms var(--ease-out), stroke 260ms var(--ease-out);"
         />
       </svg>
 
       <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pt-1">
-        <span class="mono-telemetry text-[28px] leading-none font-medium text-[var(--text-primary)]">
+        <span class="tabular-nums text-[28px] leading-none font-medium text-[var(--text-primary)]">
           {displayedScore}
         </span>
-        <span class="mono-telemetry mt-1 text-[11px] text-[var(--text-muted)]">/ 100</span>
+        <span class="tabular-nums mt-1 text-[11px] text-[var(--text-muted)]">/ 100</span>
       </div>
     </div>
   </div>
@@ -355,8 +311,7 @@
             <strong class="font-medium text-[var(--text-primary)]">
               {plural(report.probe_meta.locked_metrics.length, "low-level metric")}
             </strong>
-            locked at
-            <span class="mono-telemetry">{report.probe_meta.privilege_tier}</span> privileges
+            locked at {report.probe_meta.privilege_tier} privileges
           </span>
         </div>
 

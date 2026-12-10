@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Activity, HelpCircle, Layers, Search, SlidersHorizontal } from "lucide-svelte";
-  import { formatStorageCapacity, formatBytes } from "../format";
+  import { formatBytes, formatStorageCapacity } from "../format";
   import type { ScanResult } from "../types";
 
   interface Props {
@@ -34,7 +34,7 @@
   interface SubsystemItem {
     category: string;
     label: string;
-    color: string;
+    valueColor: string;
     value: string;
   }
 
@@ -51,7 +51,7 @@
         : batPct === null
           ? "var(--text-muted)"
           : batPct >= 80
-            ? "var(--status-green)"
+            ? "var(--text-secondary)"
             : batPct >= 60
               ? "var(--status-yellow)"
               : "var(--status-red)";
@@ -81,7 +81,7 @@
           ? "var(--status-red)"
           : warmOrWarnDrive
             ? "var(--status-yellow)"
-            : "var(--status-green)";
+            : "var(--text-secondary)";
     const storVal =
       r.storage.length === 0
         ? "None"
@@ -92,7 +92,7 @@
     // Memory
     const tightSoldered =
       r.memory.is_soldered_only === true && r.memory.total_bytes <= 8 * 1024 * 1024 * 1024;
-    const memColor = tightSoldered ? "var(--status-yellow)" : "var(--status-green)";
+    const memColor = tightSoldered ? "var(--status-yellow)" : "var(--text-secondary)";
     const memVal = formatBytes(r.memory.total_bytes);
 
     // Graphics
@@ -102,7 +102,7 @@
         ? "var(--text-muted)"
         : gpuFault
           ? "var(--status-red)"
-          : "var(--status-green)";
+          : "var(--text-secondary)";
     const gpuVal = r.gpus.length === 0 ? "None" : gpuFault ? "Fault" : `${r.gpus.length} OK`;
 
     // Ownership
@@ -110,19 +110,15 @@
       r.security.mdm_enrolled === true ||
       r.security.autopilot_or_dep === true ||
       r.security.activation_lock === true;
-    const secColor = locked
-      ? "var(--status-red)"
-      : r.security.mdm_enrolled === false
-        ? "var(--status-green)"
-        : "var(--text-muted)";
+    const secColor = locked ? "var(--status-red)" : "var(--text-secondary)";
     const secVal = locked ? "Locked" : r.security.mdm_enrolled === false ? "Clear" : "Verify";
 
     return [
-      { category: "battery", label: "Battery", color: batColor, value: batVal },
-      { category: "storage", label: "Storage", color: storColor, value: storVal },
-      { category: "memory", label: "Memory", color: memColor, value: memVal },
-      { category: "gpu", label: "Graphics", color: gpuColor, value: gpuVal },
-      { category: "security", label: "Ownership", color: secColor, value: secVal },
+      { category: "battery", label: "Battery", valueColor: batColor, value: batVal },
+      { category: "storage", label: "Storage", valueColor: storColor, value: storVal },
+      { category: "memory", label: "Memory", valueColor: memColor, value: memVal },
+      { category: "gpu", label: "Graphics", valueColor: gpuColor, value: gpuVal },
+      { category: "security", label: "Ownership", valueColor: secColor, value: secVal },
     ];
   });
 </script>
@@ -130,7 +126,7 @@
 <aside
   class="flex h-full w-[240px] shrink-0 flex-col border-r border-[var(--border-hairline)] bg-[var(--bg-rail)]"
 >
-  <!-- Quiet Brand Row -->
+  <!-- Brand Row -->
   <div class="flex h-14 items-center justify-between px-4">
     <div class="flex items-center gap-2.5">
       <svg
@@ -171,7 +167,7 @@
       type="button"
       onclick={onOpenShortcuts}
       aria-label="Keyboard shortcuts"
-      title="Bench shortcuts (?)"
+      title="Keyboard shortcuts (?)"
       class="pressable inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
     >
       <HelpCircle size={16} strokeWidth={1.5} />
@@ -197,12 +193,12 @@
     </button>
   </div>
 
-  <!-- Inspect Navigation -->
+  <!-- Views Navigation -->
   <nav
     aria-label="Inspection views"
     class="flex flex-col gap-1 border-b border-[var(--border-hairline)] px-3 py-4"
   >
-    <span class="px-2 pb-2 text-[12px] text-[var(--text-muted)]">Inspect</span>
+    <span class="px-2 pb-2 text-[12px] text-[var(--text-muted)]">Views</span>
     {#each navItems as item (item.id)}
       {@const active = activeTab === item.id}
       <button
@@ -238,7 +234,7 @@
     {/each}
   </nav>
 
-  <!-- Live Subsystems Health Rail -->
+  <!-- Subsystems Quick Jump -->
   {#if subsystems.length > 0}
     <div class="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
       <span class="px-2 pb-2 text-[12px] text-[var(--text-muted)]">Subsystems</span>
@@ -248,26 +244,20 @@
           onclick={() => onOpenSubsystem(item.category)}
           class="pressable flex h-8 w-full cursor-pointer items-center justify-between rounded-lg px-2 text-[13px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
         >
-          <span class="flex items-center gap-2">
-            <span class="flex w-5 items-center justify-center">
-              <span class="h-2 w-2 rounded-full" style="background: {item.color};"></span>
-            </span>
-            <span>{item.label}</span>
+          <span>{item.label}</span>
+          <span class="tabular-nums text-[12px] font-medium" style="color: {item.valueColor};">
+            {item.value}
           </span>
-          <span class="mono-telemetry text-[12px] text-[var(--text-muted)]">{item.value}</span>
         </button>
       {/each}
     </div>
   {/if}
 
-  <!-- Quiet Bench Status Footer -->
+  <!-- Footer -->
   <div
-    class="mono-telemetry mt-auto flex items-center justify-between border-t border-[var(--border-hairline)] px-4 py-3 text-[12px] text-[var(--text-muted)]"
+    class="tabular-nums mt-auto flex items-center justify-between border-t border-[var(--border-hairline)] px-4 py-3 text-[12px] text-[var(--text-muted)]"
   >
-    <span class="inline-flex items-center gap-2">
-      <span class="h-1.5 w-1.5 rounded-full" style="background: var(--status-green);"></span>
-      <span>Offline</span>
-    </span>
+    <span>Offline</span>
     <span>v1.1</span>
   </div>
 </aside>

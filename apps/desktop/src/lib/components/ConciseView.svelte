@@ -5,6 +5,7 @@
     formatFixability,
     formatHours,
     formatMwh,
+    formatSeverity,
     formatStorageCapacity,
     formatTbw,
     plural,
@@ -110,16 +111,15 @@
         : "var(--text-secondary)",
   );
 
-  // Calibrated 5-axis Subsystem Telemetry Track (computed directly from real hardware telemetry)
-  interface CalibrationTrack {
+  interface HealthBar {
     category: string;
     label: string;
-    ratio: number; // 0..1
+    ratio: number;
     color: string;
     readout: string;
   }
 
-  const tracks = $derived.by<CalibrationTrack[]>(() => {
+  const healthBars = $derived.by<HealthBar[]>(() => {
     const batRatio = !report.battery
       ? 1
       : !report.battery.present
@@ -237,10 +237,10 @@
       class="surface-lit pressable flex cursor-pointer flex-col gap-2 rounded-xl p-5 text-left hover:border-[var(--border-strong)]"
     >
       <span class="text-[13px] text-[var(--text-secondary)]">Battery health</span>
-      <span class="mono-telemetry text-[32px] leading-none font-normal text-[var(--text-primary)]">
+      <span class="tabular-nums text-[30px] leading-none font-medium text-[var(--text-primary)]">
         {batteryMain}
       </span>
-      <span class="mono-telemetry truncate text-[12px]" style="color: {batteryAccent};">
+      <span class="tabular-nums truncate text-[12px]" style="color: {batteryAccent};">
         {batterySub}
       </span>
     </button>
@@ -251,10 +251,10 @@
       class="surface-lit pressable flex cursor-pointer flex-col gap-2 rounded-xl p-5 text-left hover:border-[var(--border-strong)]"
     >
       <span class="text-[13px] text-[var(--text-secondary)]">Memory</span>
-      <span class="mono-telemetry text-[32px] leading-none font-normal text-[var(--text-primary)]">
+      <span class="tabular-nums text-[30px] leading-none font-medium text-[var(--text-primary)]">
         {formatBytes(report.memory.total_bytes)}
       </span>
-      <span class="mono-telemetry truncate text-[12px] text-[var(--text-secondary)]">
+      <span class="tabular-nums truncate text-[12px] text-[var(--text-secondary)]">
         {memorySub}
       </span>
     </button>
@@ -266,67 +266,60 @@
     >
       <span class="text-[13px] text-[var(--text-secondary)]">Ownership</span>
       <span
-        class="mono-telemetry text-[32px] leading-none font-normal"
+        class="tabular-nums text-[30px] leading-none font-medium"
         style="color: {lockDetected ? 'var(--status-red)' : 'var(--text-primary)'};"
       >
         {ownershipMain}
       </span>
-      <span class="mono-telemetry truncate text-[12px]" style="color: {ownershipColor};">
+      <span class="tabular-nums truncate text-[12px]" style="color: {ownershipColor};">
         {ownershipSub}
       </span>
     </button>
   </div>
 
-  <!-- Row 2: Asymmetric Telemetry Instrument (left) + Open Findings Ledger (right) -->
+  <!-- Row 2: Hardware Health Overview (left) + Open Findings Ledger (right) -->
   <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
-    <!-- Left: Calibrated Subsystem Track Chart + Drives / Slot Ledger -->
     <section class="surface-lit flex flex-col gap-6 rounded-xl p-6 lg:col-span-7">
       <div class="flex items-baseline justify-between gap-2">
-        <h2 class="text-[15px] font-medium text-[var(--text-primary)]">
-          Subsystem calibration
-        </h2>
-        <span class="mono-telemetry text-[11px] text-[var(--text-muted)]">0 · 50 · 100</span>
+        <h2 class="text-[15px] font-medium text-[var(--text-primary)]">Hardware health</h2>
+        <button
+          type="button"
+          onclick={() => onOpenDeepDive("all")}
+          class="cursor-pointer text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+        >
+          View all specs
+        </button>
       </div>
 
       <div class="flex flex-col gap-4">
-        {#each tracks as track (track.category)}
+        {#each healthBars as bar (bar.category)}
           <button
             type="button"
-            onclick={() => onOpenDeepDive(track.category)}
-            class="group flex cursor-pointer flex-col gap-1 text-left"
+            onclick={() => onOpenDeepDive(bar.category)}
+            class="group flex cursor-pointer flex-col gap-1.5 text-left"
           >
             <div class="flex items-baseline justify-between gap-2">
               <span
                 class="text-[13px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]"
               >
-                {track.label}
+                {bar.label}
               </span>
-              <span class="mono-telemetry text-[12px] text-[var(--text-primary)]">
-                {track.readout}
+              <span class="tabular-nums text-[12px] text-[var(--text-primary)]">
+                {bar.readout}
               </span>
             </div>
 
-            <!-- Calibrated vernier track with quarter scale ticks -->
-            <div class="relative h-2 w-full overflow-hidden rounded bg-[var(--bg-canvas)]">
-              <div
-                class="pointer-events-none absolute inset-y-0 left-1/4 w-px bg-[var(--border-hairline)]"
-              ></div>
-              <div
-                class="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-[var(--border-hairline)]"
-              ></div>
-              <div
-                class="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-[var(--border-hairline)]"
-              ></div>
+            <div class="h-2 w-full overflow-hidden rounded bg-[var(--bg-canvas)]">
               <div
                 class="bar-fill h-full w-full rounded"
-                style="transform: scaleX({Math.max(0.03, Math.min(1, track.ratio))}); background: {track.color};"
+                style="transform: scaleX({Math.max(0.03, Math.min(1, bar.ratio))}); background: {bar.color};"
               ></div>
             </div>
           </button>
         {/each}
       </div>
 
-      <!-- Hairline Storage & Memory Slots Ledger -->
+      <!-- Storage & Memory Slots Ledger -->
       <div class="flex flex-col gap-4 border-t border-[var(--border-hairline)] pt-5">
         <div class="flex items-baseline justify-between gap-2">
           <h3 class="text-[13px] font-medium text-[var(--text-primary)]">
@@ -412,11 +405,11 @@
       </div>
     </section>
 
-    <!-- Right: Open Typographic Inspection Notes (no outer box) -->
+    <!-- Right: Clean Findings List (Zero Dots) -->
     <section class="flex flex-col lg:col-span-5">
       <div class="flex items-baseline justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
         <h2 class="text-[15px] font-medium text-[var(--text-primary)]">Inspection notes</h2>
-        <span class="mono-telemetry text-[12px] text-[var(--text-muted)]">
+        <span class="tabular-nums text-[12px] text-[var(--text-muted)]">
           {plural(verdict.findings.length, "checkpoint")}
         </span>
       </div>
@@ -429,36 +422,33 @@
         <ul class="divide-y divide-[var(--border-hairline)]">
           {#each verdict.findings as finding (finding.id + finding.title)}
             {@const fixLabel = formatFixability(finding.fixability)}
-            <li class="flex items-start gap-3 py-4">
-              <div class="flex w-4 shrink-0 justify-center pt-1.5">
-                <span
-                  class="h-2 w-2 rounded-full"
-                  style="background: {severityColor(finding.severity)};"
-                ></span>
-              </div>
-
-              <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-baseline justify-between gap-2">
-                  <span class="text-[14px] font-medium text-[var(--text-primary)]">
-                    {finding.title}
+            <li class="flex flex-col gap-1 py-4">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <span class="text-[12px] font-medium" style="color: {severityColor(finding.severity)};">
+                  {formatSeverity(finding.severity)}
+                </span>
+                {#if fixLabel}
+                  <span class="text-[12px] text-[var(--text-muted)]">
+                    {fixLabel}
                   </span>
-                  {#if fixLabel}
-                    <span class="mono-telemetry text-[12px] text-[var(--text-muted)]">
-                      {fixLabel}
-                    </span>
-                  {/if}
-                </div>
-                <p class="mt-1 text-[13px] leading-[1.55] text-[var(--text-secondary)]">
-                  {finding.detail}
-                </p>
-                {#if finding.leverage_note}
-                  <p
-                    class="mt-2 border-l-2 border-[var(--border-strong)] pl-3 text-[13px] font-medium text-[var(--text-primary)]"
-                  >
-                    {finding.leverage_note}
-                  </p>
                 {/if}
               </div>
+
+              <span class="text-[14px] font-medium text-[var(--text-primary)]">
+                {finding.title}
+              </span>
+
+              <p class="text-[13px] leading-[1.55] text-[var(--text-secondary)]">
+                {finding.detail}
+              </p>
+
+              {#if finding.leverage_note}
+                <p
+                  class="mt-1 border-l-2 border-[var(--border-strong)] pl-3 text-[13px] font-medium text-[var(--text-primary)]"
+                >
+                  {finding.leverage_note}
+                </p>
+              {/if}
             </li>
           {/each}
         </ul>
@@ -479,7 +469,7 @@
       <span class="truncate text-[14px] font-medium text-[var(--text-primary)]">
         {report.cpu.model ?? "Unknown CPU"}
       </span>
-      <span class="mono-telemetry text-[12px] text-[var(--text-secondary)]">
+      <span class="tabular-nums text-[12px] text-[var(--text-secondary)]">
         {report.cpu.physical_cores ?? "?"}C / {report.cpu.logical_threads ?? "?"}T
         {#if report.thermals.cpu_temp_c !== null}
           · {report.thermals.cpu_temp_c.toFixed(0)}°C idle
@@ -500,7 +490,7 @@
           {report.gpus.map((g) => g.name).join(" + ")}
         </span>
         <span
-          class="mono-telemetry text-[12px]"
+          class="tabular-nums text-[12px]"
           style={report.gpus.some((g) => !g.healthy)
             ? "color: var(--status-red);"
             : "color: var(--text-secondary);"}
@@ -525,7 +515,7 @@
         <span class="mono-telemetry truncate text-[14px] font-medium text-[var(--text-primary)]">
           {primary.panel_model_id ?? primary.name}
         </span>
-        <span class="mono-telemetry text-[12px] text-[var(--text-secondary)]">
+        <span class="tabular-nums text-[12px] text-[var(--text-secondary)]">
           {primary.resolution_px
             ? `${primary.resolution_px[0]}x${primary.resolution_px[1]}`
             : "Resolution unknown"}

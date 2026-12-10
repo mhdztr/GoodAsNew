@@ -102,10 +102,10 @@
         >
           {#if cardTheme === "dark"}
             <Sun size={16} strokeWidth={1.5} />
-            <span>Light sheet</span>
+            <span>Light card</span>
           {:else}
             <Moon size={16} strokeWidth={1.5} />
-            <span>Dark bench</span>
+            <span>Dark card</span>
           {/if}
         </button>
 

@@ -14,9 +14,9 @@
     { key: "/", label: "Search hardware metrics" },
     { key: "R", label: "Rescan hardware probes" },
     { key: "P", label: "Toggle privacy shield" },
-    { key: "T", label: "Switch dark bench / lab sheet" },
+    { key: "T", label: "Switch dark / light theme" },
     { key: "L", label: "Open listing card generator" },
-    { key: "S", label: "Toggle tactile bench audio" },
+    { key: "S", label: "Toggle UI sounds" },
     { key: "?", label: "Show or hide shortcuts" },
   ];
 
@@ -46,7 +46,7 @@
     <div class="flex items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-3">
       <div>
         <h2 id="shortcut-sheet-title" class="text-[15px] font-medium text-[var(--text-primary)]">
-          Bench shortcuts
+          Keyboard shortcuts
         </h2>
         <p class="text-[13px] text-[var(--text-muted)]">
           Disabled automatically while capturing keyboard tests

@@ -75,10 +75,6 @@
     return `${smoothPath} L ${last.x.toFixed(1)} 96 L ${first.x.toFixed(1)} 96 Z`;
   });
 
-  const lastPoint = $derived(
-    plotCoords.length > 0 ? plotCoords[plotCoords.length - 1] : null,
-  );
-
   const curveColor = $derived(
     peakTemp !== null && peakTemp >= 92 ? "var(--status-red)" : "var(--status-green)",
   );
@@ -134,14 +130,9 @@
 
 <section class="surface-lit flex flex-col justify-between gap-4 rounded-xl p-6">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <div class="flex items-center gap-2">
-      {#if status.running}
-        <span class="h-2 w-2 rounded-full" style="background: var(--status-green);"></span>
-      {/if}
-      <h2 class="text-[14px] font-medium text-[var(--text-primary)]">
-        20-second thermal &amp; fan check
-      </h2>
-    </div>
+    <h2 class="text-[14px] font-medium text-[var(--text-primary)]">
+      20-second thermal &amp; fan check
+    </h2>
 
     {#if status.running}
       <button
@@ -186,7 +177,7 @@
           text-anchor="end"
           fill="var(--text-muted)"
           font-size="10"
-          font-family="IBM Plex Mono, ui-monospace, monospace"
+          font-family="JetBrains Mono, ui-monospace, monospace"
         >
           {tempMark}°
         </text>
@@ -201,9 +192,6 @@
           stroke-width="2"
           stroke-linecap="round"
         />
-        {#if lastPoint}
-          <circle cx={lastPoint.x} cy={lastPoint.y} r="3.5" fill={curveColor} />
-        {/if}
       {:else}
         <text
           x="194"
@@ -211,7 +199,7 @@
           text-anchor="middle"
           fill="var(--text-muted)"
           font-size="12"
-          font-family="IBM Plex Mono, ui-monospace, monospace"
+          font-family="DM Sans, sans-serif"
         >
           {status.running ? "Sampling sensors" : "Start 20s burst to plot"}
         </text>

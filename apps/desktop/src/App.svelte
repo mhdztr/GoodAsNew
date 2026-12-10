@@ -142,9 +142,9 @@
     soundOn = next;
     setSoundEnabled(next);
     if (next) {
-      showToast("Tactile bench audio enabled");
+      showToast("UI sounds enabled");
     } else {
-      toastMsg = "Tactile audio muted";
+      toastMsg = "UI sounds muted";
       toastNonce += 1;
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
@@ -272,8 +272,8 @@
         <button
           type="button"
           onclick={handleToggleSound}
-          aria-label={soundOn ? "Mute tactile audio" : "Enable tactile audio"}
-          title={soundOn ? "Tactile audio on (S)" : "Tactile audio muted (S)"}
+          aria-label={soundOn ? "Mute UI sounds" : "Enable UI sounds"}
+          title={soundOn ? "UI sounds on (S)" : "UI sounds muted (S)"}
           class="pressable inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] {soundOn
             ? 'text-[var(--text-primary)]'
             : 'text-[var(--text-muted)]'} hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
@@ -288,8 +288,8 @@
         <button
           type="button"
           onclick={handleToggleTheme}
-          aria-label={theme === "dark" ? "Switch to light lab sheet" : "Switch to dark bench"}
-          title={theme === "dark" ? "Light lab sheet (T)" : "Dark bench (T)"}
+          aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+          title={theme === "dark" ? "Light theme (T)" : "Dark theme (T)"}
           class="pressable inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
         >
           {#if theme === "dark"}
