@@ -11,7 +11,7 @@ optdepends=('polkit: in-app elevated hardware scan via pkexec')
 provides=('goodasnew')
 conflicts=('goodasnew')
 source=("goodasnew-${pkgver}.tar.gz::https://github.com/mhdztr/GoodAsNew/releases/download/v${pkgver}/goodasnew-linux-x64.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('91d84892d90818795af6318000fc590ef6d76fb05a2271fa09f27728d4274d8e')
 
 package() {
   install -Dm755 "${srcdir}/goodasnew" "${pkgdir}/usr/bin/goodasnew"

@@ -18,7 +18,7 @@ Installers:
   - Architecture: x64
     InstallerType: nullsoft
     InstallerUrl: https://github.com/mhdztr/GoodAsNew/releases/download/v1.1.0/GoodAsNew_1.1.0_x64-setup.exe
-    InstallerSha256: REPLACE_WITH_RELEASE_SHA256
+    InstallerSha256: C02E2DFC4CEB94EA2F00A95C1526C68E00ADCBAA01F8611E48A95BC0DFB4CC6E
 ManifestType: singleton
 ManifestVersion: 1.6.0
 
