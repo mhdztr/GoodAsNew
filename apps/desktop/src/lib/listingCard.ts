@@ -20,13 +20,13 @@ interface CardPalette {
 }
 
 const DARK_PALETTE: CardPalette = {
-  bg: "#131417",
-  surface: "#191B1F",
-  border: "rgba(237, 237, 240, 0.09)",
-  borderStrong: "rgba(237, 237, 240, 0.18)",
-  text: "#EDEDF0",
-  secondary: "#A1A1AA",
-  muted: "#7E808A",
+  bg: "#101012",
+  surface: "#151518",
+  border: "rgba(242, 242, 245, 0.08)",
+  borderStrong: "rgba(242, 242, 245, 0.16)",
+  text: "#F2F2F5",
+  secondary: "#9898A2",
+  muted: "#6E6E78",
   green: "#4CC38A",
   yellow: "#E5A93C",
   red: "#E5484D",

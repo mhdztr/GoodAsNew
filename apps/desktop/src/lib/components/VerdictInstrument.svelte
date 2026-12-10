@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Check, ChevronDown, Copy, Download, Image, Lock } from "lucide-svelte";
+  import { untrack } from "svelte";
+  import { ChevronDown, Copy, Download, Image, Lock } from "lucide-svelte";
   import { exportReportText, getElevateCommand } from "../api";
   import { downloadTextFile, formatIdentityTitle, plural } from "../format";
   import type { SystemReport, Verdict } from "../types";
@@ -10,14 +11,49 @@
     verdict: Verdict;
     redact: boolean;
     onOpenListingCard: () => void;
+    onNotify: (msg: string, chime?: boolean) => void;
   }
 
-  let { source, report, verdict, redact, onOpenListingCard }: Props = $props();
+  let { source, report, verdict, redact, onOpenListingCard, onNotify }: Props = $props();
 
   let exportOpen = $state(false);
-  let actionFeedback = $state<string | null>(null);
   let showElevateHelp = $state(false);
   let elevateCommand = $state("sudo -E goodasnew --full");
+
+  let displayedScore = $state(0);
+  let prevScore = 0;
+
+  $effect(() => {
+    const target = Math.max(0, Math.min(100, verdict.score));
+    const startVal = untrack(() => prevScore);
+    prevScore = target;
+
+    if (
+      typeof window === "undefined" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      startVal === target
+    ) {
+      displayedScore = target;
+      return;
+    }
+
+    let rafId = 0;
+    const duration = 380;
+    const started = performance.now();
+
+    const step = (now: number) => {
+      const t = Math.min(1, (now - started) / duration);
+      // Ease-out-quart
+      const eased = 1 - Math.pow(1 - t, 4);
+      displayedScore = Math.round(startVal + (target - startVal) * eased);
+      if (t < 1) {
+        rafId = requestAnimationFrame(step);
+      }
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  });
 
   const modelTitle = $derived(formatIdentityTitle(report.identity));
   const criticalCount = $derived(
@@ -48,14 +84,21 @@
     return "0 dealbreakers";
   });
 
-  // 24-tick radial calibration arc spanning -210deg to +30deg (240deg sweep)
-  const TICK_COUNT = 24;
-  const filledTicks = $derived(Math.round((Math.max(0, Math.min(100, verdict.score)) / 100) * TICK_COUNT));
+  // 28 calibration ticks + smooth SVG gauge arc (240deg sweep from -210deg to +30deg)
+  const TICK_COUNT = 28;
+  const RADIUS = 48;
+  const ARC_TOTAL = (240 / 360) * 2 * Math.PI * RADIUS;
+  const ARC_CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+  const activeArcLength = $derived((Math.max(0, Math.min(100, verdict.score)) / 100) * ARC_TOTAL);
+  const filledTicks = $derived(
+    Math.round((Math.max(0, Math.min(100, verdict.score)) / 100) * TICK_COUNT),
+  );
+
   const dialTicks = $derived.by(() => {
-    const cx = 64;
-    const cy = 64;
-    const rOuter = 54;
-    const rInner = 44;
+    const cx = 66;
+    const cy = 66;
+    const rOuter = 61;
+    const rInner = 56;
     return Array.from({ length: TICK_COUNT }, (_, i) => {
       const deg = -210 + (i / (TICK_COUNT - 1)) * 240;
       const rad = (deg * Math.PI) / 180;
@@ -69,13 +112,6 @@
       };
     });
   });
-
-  function setFeedback(label: string) {
-    actionFeedback = label;
-    setTimeout(() => {
-      if (actionFeedback === label) actionFeedback = null;
-    }, 2000);
-  }
 
   async function copySummary() {
     const lines = [
@@ -91,7 +127,7 @@
     }
     await navigator.clipboard?.writeText(lines.join("\n")).catch(() => {});
     exportOpen = false;
-    setFeedback("Summary copied");
+    onNotify("Copied inspection summary", true);
   }
 
   async function handleExport(fmt: "md" | "html" | "json") {
@@ -106,9 +142,9 @@
             ? "text/html;charset=utf-8"
             : "application/json;charset=utf-8";
       downloadTextFile(`goodasnew-${slug || "report"}.${fmt}`, content, mime);
-      setFeedback(`Saved ${fmt.toUpperCase()}`);
+      onNotify(`Saved ${fmt.toUpperCase()} dossier`, true);
     } catch {
-      setFeedback("Export failed");
+      onNotify("Export failed");
     }
   }
 
@@ -121,7 +157,7 @@
 
   async function copyElevateCmd() {
     await navigator.clipboard?.writeText(elevateCommand).catch(() => {});
-    setFeedback("Command copied");
+    onNotify("Copied elevated scan command");
   }
 
   function handleWindowClick() {
@@ -147,16 +183,18 @@
         </span>
         <span class="text-[var(--text-muted)]">·</span>
         <span>{issueTag}</span>
+        <span class="text-[var(--text-muted)]">·</span>
+        <span>{report.probe_meta.scan_duration_ms} ms</span>
         {#if source !== "live"}
           <span class="text-[var(--text-muted)]">·</span>
           <span class="text-[var(--text-muted)]">Sample fixture</span>
         {/if}
       </div>
 
-      <h1
-        class="text-[32px] leading-[1.12] font-medium tracking-[-0.02em] text-[var(--text-primary)]"
-      >
-        {verdict.headline}
+      <!-- Split-tone Display Headline -->
+      <h1 class="flex flex-wrap items-baseline gap-3 text-[36px] leading-[1.08] tracking-[-0.025em]">
+        <span class="font-normal text-[var(--text-primary)]">{verdict.headline}</span>
+        <span class="mono-telemetry font-light text-[var(--text-muted)]">{displayedScore}</span>
       </h1>
 
       <p class="max-w-[58ch] text-[14px] leading-[1.55] text-[var(--text-secondary)]">
@@ -169,16 +207,14 @@
         <span class="font-medium break-words text-[var(--text-primary)]">{modelTitle}</span>
         <span>·</span>
         <span>{report.probe_meta.os_version} ({report.probe_meta.architecture})</span>
-        <span>·</span>
-        <span>{report.probe_meta.scan_duration_ms} ms scan</span>
         {#if report.identity.serial_number}
           <span>·</span>
           <span>S/N {report.identity.serial_number}</span>
         {/if}
       </div>
 
-      <!-- Strictly 1 primary + 1 secondary action -->
-      <div class="flex flex-wrap items-center gap-3 pt-2">
+      <!-- One Primary + One Secondary Action -->
+      <div class="flex flex-wrap items-center gap-3 pt-1">
         <button
           type="button"
           onclick={onOpenListingCard}
@@ -202,8 +238,7 @@
 
           {#if exportOpen}
             <div
-              class="bench-plate absolute left-0 z-30 mt-2 flex w-52 flex-col gap-1 rounded-xl p-1"
-              style="box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);"
+              class="popover-surface absolute left-0 z-30 mt-2 flex w-56 flex-col gap-1 rounded-xl p-1"
               role="menu"
             >
               <button
@@ -241,47 +276,67 @@
             </div>
           {/if}
         </div>
-
-        {#if actionFeedback}
-          <span class="mono-telemetry inline-flex items-center gap-1 text-[12px] text-[var(--text-secondary)]">
-            <Check size={16} strokeWidth={1.5} style="color: var(--status-green);" />
-            <span>{actionFeedback}</span>
-          </span>
-        {/if}
       </div>
     </div>
 
-    <!-- Calibrated 24-tick radial condition dial (Moment #1) -->
+    <!-- Borderless Calibrated Instrument Arc (Moment #1) -->
     <div
-      class="bench-plate flex shrink-0 items-center justify-center rounded-xl p-4"
+      class="relative flex h-[132px] w-[132px] shrink-0 items-center justify-center"
       aria-label={`Condition score ${verdict.score} out of 100`}
     >
-      <div class="relative h-32 w-32">
-        <svg viewBox="0 0 128 128" class="h-full w-full" aria-hidden="true">
-          {#each dialTicks as t (t.i)}
-            <line
-              x1={t.x1}
-              y1={t.y1}
-              x2={t.x2}
-              y2={t.y2}
-              stroke={t.active ? statusColor : "var(--border-strong)"}
-              stroke-width={t.active ? "2.4" : "1.5"}
-              stroke-linecap="round"
-            />
-          {/each}
-        </svg>
-        <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pt-1">
-          <span class="mono-telemetry text-[30px] leading-none font-medium text-[var(--text-primary)]">
-            {verdict.score}
-          </span>
-          <span class="mono-telemetry mt-1 text-[12px] text-[var(--text-muted)]">/ 100</span>
-        </div>
+      <svg viewBox="0 0 132 132" class="h-full w-full" aria-hidden="true">
+        {#each dialTicks as t (t.i)}
+          <line
+            x1={t.x1}
+            y1={t.y1}
+            x2={t.x2}
+            y2={t.y2}
+            stroke={t.active ? statusColor : "var(--border-strong)"}
+            stroke-width={t.active ? "1.6" : "1"}
+            stroke-linecap="round"
+            style="transition: stroke 260ms var(--ease-out);"
+          />
+        {/each}
+
+        <!-- Base track arc -->
+        <circle
+          cx="66"
+          cy="66"
+          r={RADIUS}
+          fill="none"
+          stroke="var(--border-hairline)"
+          stroke-width="4"
+          stroke-dasharray={`${ARC_TOTAL} ${ARC_CIRCUMFERENCE}`}
+          stroke-linecap="round"
+          transform="rotate(150 66 66)"
+        />
+
+        <!-- Active animated score arc -->
+        <circle
+          cx="66"
+          cy="66"
+          r={RADIUS}
+          fill="none"
+          stroke={statusColor}
+          stroke-width="4"
+          stroke-dasharray={`${activeArcLength} ${ARC_CIRCUMFERENCE}`}
+          stroke-linecap="round"
+          transform="rotate(150 66 66)"
+          style="transition: stroke-dasharray 420ms var(--ease-out), stroke 260ms var(--ease-out);"
+        />
+      </svg>
+
+      <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pt-1">
+        <span class="mono-telemetry text-[28px] leading-none font-medium text-[var(--text-primary)]">
+          {displayedScore}
+        </span>
+        <span class="mono-telemetry mt-1 text-[11px] text-[var(--text-muted)]">/ 100</span>
       </div>
     </div>
   </div>
 
   {#if report.probe_meta.locked_metrics.length > 0}
-    <div class="bench-plate flex flex-col gap-3 rounded-xl px-4 py-3">
+    <div class="surface-lit flex flex-col gap-3 rounded-xl px-4 py-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 text-[13px] text-[var(--text-secondary)]">
           <Lock size={16} strokeWidth={1.5} class="shrink-0 text-[var(--text-muted)]" />

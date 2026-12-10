@@ -16,12 +16,14 @@
     report: SystemReport;
     initialCategory?: string;
     searchInputEl?: HTMLInputElement | null;
+    onNotify: (msg: string, chime?: boolean) => void;
   }
 
   let {
     report,
     initialCategory = "all",
     searchInputEl = $bindable(null),
+    onNotify,
   }: Props = $props();
 
   interface DetailRow {
@@ -457,6 +459,7 @@
   async function copyRow(row: DetailRow) {
     await navigator.clipboard?.writeText(`${row.metric}: ${row.value}`).catch(() => {});
     copiedId = row.id;
+    onNotify(`Copied ${row.metric}`);
     setTimeout(() => {
       if (copiedId === row.id) copiedId = null;
     }, 1400);
@@ -528,8 +531,8 @@
           onclick={() => (selectedCategory = cat.id)}
           class="pressable flex h-9 shrink-0 cursor-pointer items-center justify-between gap-2 rounded-lg px-3 text-[13px] font-medium {selectedCategory ===
           cat.id
-            ? 'bench-active'
-            : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'}"
+            ? 'nav-active-pill'
+            : 'border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'}"
         >
           <span class="truncate">{cat.label}</span>
           <span class="mono-telemetry text-[12px] text-[var(--text-muted)]">{count}</span>
@@ -538,7 +541,7 @@
     </aside>
 
     <!-- Full-height Data Ledger -->
-    <section class="bench-plate min-w-0 overflow-hidden rounded-xl">
+    <section class="surface-lit min-w-0 overflow-hidden rounded-xl">
       {#if filteredRows.length === 0}
         <div class="p-8 text-center text-[14px] text-[var(--text-muted)]">
           No attributes match "{query}"

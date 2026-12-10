@@ -7,6 +7,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ## [Unreleased]
 
+### Changed (2026-12-10 — Studio Instrument & Tactile Delight Pass via `/unslop` + `/delight`)
+- Upgraded surfaces to lit Studio Instrument depth in `app.css` (`#0b0b0d` rail, `#101012` canvas, `#151518` `.surface-lit` plates with specular top highlight, `.nav-active-pill` vertical neutral tone shift, and Light Lab Sheet warm paper equivalents) and added `@fontsource/ibm-plex-sans/latin-300.css` for split-tone display headers.
+- Replaced the boxed sidebar and native `<select>` with a serene `240px` rail (`Sidebar.svelte`: Search trigger, `Inspect` nav, live color-coded `Subsystems` health rows) paired with a `56px` utility bar containing a custom `MachineSwitcher.svelte` popover.
+- Removed CSS box-art battery/SODIMM toys in `ConciseView.svelte`, replacing them with 3 pure stat plates (`Battery health`, `Memory`, `Ownership`), a 5-axis calibrated `Subsystem calibration` track chart, a clean typographic drive & bay ledger, and open `Inspection notes`.
+- Added `/delight` polish: `VerdictInstrument.svelte` animated score sweep & `ease-out-quart` count-up, `Toast.svelte` SVG stroke-drawn checkmark feedback, `ShortcutSheet.svelte` (`?`), opt-in Web Audio tactile cues (`sound.ts`, default muted), smooth quadratic Bezier thermal oscilloscope (`ThermalStressTester.svelte`), and keydown audio ticks in `KeyboardTester.svelte`.
+
 ### Changed (2026-12-09 — Hardware Bench UI Redesign via `/unslop`)
 - Replaced the centered top-bar web layout (`TopBar.svelte`, `VerdictSeal.svelte`) with a full-viewport desktop Hardware Bench shell (`Sidebar.svelte` at `248px` with machine selector, `1`/`2`/`3` keycap nav, compact verdict indicator on secondary tabs, Privacy Shield, theme toggle, and Rescan control).
 - Bundled offline Latin subsets of `@fontsource/ibm-plex-sans` and `@fontsource/ibm-plex-mono` in `apps/desktop/src/main.ts` and updated Tauri CSP (`font-src 'self' data:`) for zero external network calls (`goodasnew-desktop` standalone binary at `3.8M` / `3,982,848 bytes`).

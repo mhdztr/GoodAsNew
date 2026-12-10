@@ -1,5 +1,6 @@
 <script lang="ts">
   import { AlertTriangle, CheckCircle2, RotateCcw } from "lucide-svelte";
+  import { playKeyTick } from "../sound";
 
   interface Props {
     status: boolean | null;
@@ -128,6 +129,7 @@
     }
 
     if (!e.repeat) {
+      playKeyTick();
       const now = performance.now();
       const prev = lastDownTs[code];
       if (prev !== undefined && now - prev < 35 && !chatterWarnings.includes(code)) {
@@ -154,7 +156,7 @@
 
 <svelte:window onkeydown={handleKeyDown} onkeyup={handleKeyUp} />
 
-<section class="bench-plate flex flex-col gap-4 rounded-xl p-6">
+<section class="surface-lit flex flex-col gap-4 rounded-xl p-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div class="flex items-baseline gap-3">
       <h2 class="text-[14px] font-medium text-[var(--text-primary)]">

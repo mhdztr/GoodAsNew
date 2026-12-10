@@ -4,6 +4,12 @@
   import { getStressStatus, startStressBurst, stopStressBurst } from "../api";
   import type { StressStatus } from "../types";
 
+  interface Props {
+    onNotify: (msg: string, chime?: boolean) => void;
+  }
+
+  let { onNotify }: Props = $props();
+
   let status = $state<StressStatus>({
     running: false,
     elapsed_secs: 0,
@@ -20,6 +26,10 @@
   );
   const peakTemp = $derived(temps.length > 0 ? Math.max(...temps) : null);
   const latestTemp = $derived(temps.length > 0 ? temps[temps.length - 1] : null);
+  const startTemp = $derived(temps.length > 0 ? temps[0] : null);
+  const deltaTemp = $derived(
+    startTemp !== null && latestTemp !== null ? latestTemp - startTemp : null,
+  );
 
   const fans = $derived(
     status.samples
@@ -42,11 +52,29 @@
     });
   });
 
-  const polylinePoints = $derived(
-    plotCoords.length >= 2
-      ? plotCoords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")
-      : "",
-  );
+  // Smooth quadratic midpoint Bezier curve
+  const smoothPath = $derived.by(() => {
+    if (plotCoords.length < 2) return "";
+    let d = `M ${plotCoords[0].x.toFixed(1)} ${plotCoords[0].y.toFixed(1)}`;
+    for (let i = 1; i < plotCoords.length; i++) {
+      const prev = plotCoords[i - 1];
+      const curr = plotCoords[i];
+      const midX = ((prev.x + curr.x) / 2).toFixed(1);
+      const midY = ((prev.y + curr.y) / 2).toFixed(1);
+      d += ` Q ${prev.x.toFixed(1)} ${prev.y.toFixed(1)}, ${midX} ${midY}`;
+    }
+    const last = plotCoords[plotCoords.length - 1];
+    d += ` L ${last.x.toFixed(1)} ${last.y.toFixed(1)}`;
+    return d;
+  });
+
+  const areaPath = $derived.by(() => {
+    if (!smoothPath || plotCoords.length < 2) return "";
+    const first = plotCoords[0];
+    const last = plotCoords[plotCoords.length - 1];
+    return `${smoothPath} L ${last.x.toFixed(1)} 96 L ${first.x.toFixed(1)} 96 Z`;
+  });
+
   const lastPoint = $derived(
     plotCoords.length > 0 ? plotCoords[plotCoords.length - 1] : null,
   );
@@ -60,13 +88,19 @@
     try {
       await startStressBurst(20);
       status = await getStressStatus();
+      onNotify("Started 20s thermal stress burst");
       if (pollTimer) clearInterval(pollTimer);
       pollTimer = setInterval(async () => {
         try {
-          status = await getStressStatus();
-          if (!status.running && pollTimer) {
+          const next = await getStressStatus();
+          const finishedNow = status.running && !next.running;
+          status = next;
+          if (!next.running && pollTimer) {
             clearInterval(pollTimer);
             pollTimer = null;
+            if (finishedNow) {
+              onNotify("Thermal stress burst completed", true);
+            }
           }
         } catch {
           if (pollTimer) {
@@ -87,6 +121,7 @@
     }
     await stopStressBurst().catch(() => {});
     status = await getStressStatus().catch(() => ({ ...status, running: false }));
+    onNotify("Thermal burst stopped");
   }
 
   onDestroy(() => {
@@ -97,11 +132,16 @@
   });
 </script>
 
-<section class="bench-plate flex flex-col justify-between gap-4 rounded-xl p-6">
+<section class="surface-lit flex flex-col justify-between gap-4 rounded-xl p-6">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <h2 class="text-[14px] font-medium text-[var(--text-primary)]">
-      20-second thermal &amp; fan check
-    </h2>
+    <div class="flex items-center gap-2">
+      {#if status.running}
+        <span class="h-2 w-2 rounded-full" style="background: var(--status-green);"></span>
+      {/if}
+      <h2 class="text-[14px] font-medium text-[var(--text-primary)]">
+        20-second thermal &amp; fan check
+      </h2>
+    </div>
 
     {#if status.running}
       <button
@@ -130,6 +170,13 @@
 
   <div class="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
     <svg viewBox="0 0 360 108" class="h-28 w-full" aria-label="CPU temperature curve">
+      <defs>
+        <linearGradient id="thermal-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color={curveColor} stop-opacity="0.18" />
+          <stop offset="100%" stop-color={curveColor} stop-opacity="0" />
+        </linearGradient>
+      </defs>
+
       {#each [40, 70, 100] as tempMark (tempMark)}
         {@const yPos = (96 - ((tempMark - 30) / 75) * 84).toFixed(1)}
         <line x1="36" y1={yPos} x2="352" y2={yPos} stroke="var(--border-hairline)" stroke-width="1" />
@@ -145,14 +192,14 @@
         </text>
       {/each}
 
-      {#if polylinePoints}
-        <polyline
+      {#if smoothPath}
+        <path d={areaPath} fill="url(#thermal-fill)" />
+        <path
+          d={smoothPath}
           fill="none"
           stroke={curveColor}
           stroke-width="2"
           stroke-linecap="round"
-          stroke-linejoin="round"
-          points={polylinePoints}
         />
         {#if lastPoint}
           <circle cx={lastPoint.x} cy={lastPoint.y} r="3.5" fill={curveColor} />
@@ -173,7 +220,12 @@
   </div>
 
   <div class="mono-telemetry flex flex-wrap justify-between gap-2 text-[12px] text-[var(--text-secondary)]">
-    <span>Latest {latestTemp !== null ? `${latestTemp.toFixed(1)}°C` : "—"}</span>
+    <span>
+      Latest {latestTemp !== null ? `${latestTemp.toFixed(1)}°C` : "—"}
+      {#if deltaTemp !== null}
+        ({deltaTemp >= 0 ? "+" : ""}{deltaTemp.toFixed(1)}°C)
+      {/if}
+    </span>
     <span>Peak {peakTemp !== null ? `${peakTemp.toFixed(1)}°C` : "—"}</span>
     <span>Max fan {peakFan !== null ? `${peakFan} RPM` : "—"}</span>
   </div>

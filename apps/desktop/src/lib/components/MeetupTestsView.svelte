@@ -12,9 +12,10 @@
     checklist: PhysicalChecklist | null;
     onSaveChecklist: (next: PhysicalChecklist) => void;
     onOpenListingCard: () => void;
+    onNotify: (msg: string, chime?: boolean) => void;
   }
 
-  let { checklist, onSaveChecklist, onOpenListingCard }: Props = $props();
+  let { checklist, onSaveChecklist, onOpenListingCard, onNotify }: Props = $props();
 
   const PORT_AND_BODY_ITEMS = [
     "USB-A ports",
@@ -42,8 +43,23 @@
     );
   }
 
+  const allChecksPassed = $derived.by(() => {
+    const c = checklist;
+    if (!c) return false;
+    return (
+      c.dead_pixels_passed === true &&
+      c.keyboard_passed === true &&
+      c.audio_mic_passed === true &&
+      c.webcam_passed === true
+    );
+  });
+
   function updateField<K extends keyof PhysicalChecklist>(key: K, val: PhysicalChecklist[K]) {
     onSaveChecklist({ ...current(), [key]: val });
+    if (key !== "notes") {
+      if (val === true) onNotify("Check marked passed", true);
+      else if (val === false) onNotify("Issue recorded");
+    }
   }
 
   function togglePortItem(item: string) {
@@ -53,6 +69,7 @@
       ? cur.ports_checked.filter((p) => p !== item)
       : [...cur.ports_checked, item];
     onSaveChecklist({ ...cur, ports_checked: nextPorts });
+    if (!exists) onNotify(`${item} verified`);
   }
 </script>
 
@@ -62,9 +79,19 @@
     class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-6"
   >
     <div class="flex flex-col gap-1">
-      <h1 class="text-[28px] leading-[1.15] font-medium tracking-[-0.02em] text-[var(--text-primary)]">
-        Meetup tests
-      </h1>
+      <div class="flex items-center gap-3">
+        <h1 class="text-[28px] leading-[1.15] font-normal tracking-[-0.02em] text-[var(--text-primary)]">
+          Meetup tests
+        </h1>
+        {#if allChecksPassed}
+          <span
+            class="mono-telemetry inline-flex items-center gap-1.5 rounded-md border border-[var(--status-green-border)] bg-[var(--status-green-tint)] px-2.5 py-0.5 text-[12px]"
+            style="color: var(--status-green);"
+          >
+            All 4 checks passed
+          </span>
+        {/if}
+      </div>
       <p class="text-[14px] text-[var(--text-secondary)]">
         Interactive physical hardware checks saved directly into exported reports and listing cards
       </p>
@@ -81,7 +108,7 @@
   </header>
 
   <!-- Physical Port & Body Checklist -->
-  <section class="bench-plate flex flex-col gap-4 rounded-xl p-6">
+  <section class="surface-lit flex flex-col gap-4 rounded-xl p-6">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <h2 class="text-[14px] font-medium text-[var(--text-primary)]">
         Physical ports &amp; chassis checklist
@@ -120,7 +147,7 @@
 
   <!-- Display Dead Pixel Tester & 20s Thermal/Fan Check -->
   <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-    <section class="bench-plate flex flex-col justify-between gap-4 rounded-xl p-6">
+    <section class="surface-lit flex flex-col justify-between gap-4 rounded-xl p-6">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-[14px] font-medium text-[var(--text-primary)]">
           Display dead pixel &amp; bleed
@@ -175,7 +202,7 @@
       </div>
     </section>
 
-    <ThermalStressTester />
+    <ThermalStressTester {onNotify} />
   </div>
 
   <!-- Keyboard & Chatter Tester -->

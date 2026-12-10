@@ -13,9 +13,10 @@
     verdict: Verdict;
     initialTheme: "dark" | "light";
     onClose: () => void;
+    onNotify: (msg: string, chime?: boolean) => void;
   }
 
-  let { report, verdict, initialTheme, onClose }: Props = $props();
+  let { report, verdict, initialTheme, onClose, onNotify }: Props = $props();
 
   let cardThemeOverride = $state<"dark" | "light" | null>(null);
   const cardTheme = $derived(cardThemeOverride ?? initialTheme);
@@ -36,6 +37,7 @@
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "");
     await downloadCanvasPng(activeCanvas, `goodasnew-card-${slug || "laptop"}.png`);
+    onNotify("Saved listing card PNG", true);
   }
 
   async function handleCopyPng() {
@@ -48,6 +50,7 @@
       }
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
       copyStatus = "copied";
+      onNotify("Copied PNG to clipboard", true);
       setTimeout(() => {
         if (copyStatus === "copied") copyStatus = "idle";
       }, 1800);
@@ -77,7 +80,7 @@
   }}
 >
   <div
-    class="bench-plate flex w-full max-w-[920px] flex-col gap-4 rounded-xl border-[var(--border-strong)] p-6"
+    class="popover-surface flex w-full max-w-[920px] flex-col gap-4 rounded-xl p-6"
   >
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div class="flex flex-col gap-1">

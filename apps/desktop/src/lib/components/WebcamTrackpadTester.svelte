@@ -77,7 +77,7 @@
   });
 </script>
 
-<section class="bench-plate flex flex-col gap-4 rounded-xl p-6">
+<section class="surface-lit flex flex-col gap-4 rounded-xl p-6">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 class="text-[14px] font-medium text-[var(--text-primary)]">
       Webcam &amp; trackpad check
