@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ## [Unreleased]
 
+---
+
+## [1.2.0] - 2026-12-13
+
 ### Added (2026-12-13 — Phase 13 / Track C: Flipper, Refurbisher & Power-User Workflow)
 - **C1. Opt-In Local Inspection Log & RFC-4180 Inventory CSV Export:** Added `crates/core/src/export/csv.rs` (`export_inventory_csv`), opt-in desktop commands (`save_to_history`, `list_history`, `compare_with_history`, `delete_history_entry`, `export_history_csv`) saving to `~/GoodAsNew-Inspections/` only on explicit user action, CLI `--save-log <DIR>` and `goodasnew export-csv <DIR>`, and the **Saved inspection log** panel inside `CompareView.svelte`.
 - **C2. CLI Diff & Refurbishment Proof (`goodasnew diff`):** Added `export_comparison_markdown` and `export_comparison_html` in `crates/core/src/export/csv.rs` and `goodasnew diff <before.json> <after.json> [--export md|html|json] [-o PATH]` in `crates/cli/src/main.rs`.
