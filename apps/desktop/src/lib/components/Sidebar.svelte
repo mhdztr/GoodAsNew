@@ -132,8 +132,8 @@
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 24 24"
-        width="22"
-        height="22"
+        width="24"
+        height="24"
         fill="none"
         aria-hidden="true"
         class="shrink-0"
@@ -148,14 +148,16 @@
           stroke="var(--border-strong)"
           stroke-width="1"
         />
-        <path d="M5 9V5H9" stroke="var(--text-muted)" stroke-width="1.5" />
-        <path d="M15 5H19V9" stroke="var(--text-muted)" stroke-width="1.5" />
-        <path d="M19 15V19H15" stroke="var(--text-muted)" stroke-width="1.5" />
-        <path d="M9 19H5V15" stroke="var(--text-muted)" stroke-width="1.5" />
         <path
-          d="M8.5 12.5L11 15L15.5 9.5"
+          d="M15.8 6.8A6.5 6.5 0 1 0 18.4 11.1"
+          stroke="var(--text-secondary)"
+          stroke-width="1.75"
+          stroke-linecap="butt"
+        />
+        <path
+          d="M9.1 11.7L11.4 14L17.9 7.5"
           stroke="var(--status-green)"
-          stroke-width="2"
+          stroke-width="2.1"
           stroke-linecap="round"
           stroke-linejoin="round"
         />

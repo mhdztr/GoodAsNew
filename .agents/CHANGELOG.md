@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ## [Unreleased]
 
+### Changed (2026-12-13 — Modern Apple HIG App Icon & Matching Emblem)
+- Added a studio-lit Space Black anodized aluminum squircle app icon (`assets/app-icon.png`, transparent `1024x1024` RGBA) featuring a satin silver open ring and dimensional emerald checkmark, and regenerated all Tauri desktop icon assets (`icon.icns`, `icon.ico`, `icon.png`, `32x32.png`, `64x64.png`, `128x128.png`, `128x128@2x.png`).
+- Updated `assets/emblem.svg`, `README.md`, `Sidebar.svelte`, and `listingCard.ts` to share the matching open-ring + emerald-checkmark squircle brand mark.
+
 ### Changed (2026-12-10 — DM Sans Typography & Zero Colored Dots)
 - Swapped `@fontsource/ibm-plex-sans` and `@fontsource/ibm-plex-mono` for offline `@fontsource/dm-sans` (`400`/`500`/`600`) and `@fontsource/jetbrains-mono` (`400`/`500`), adding a `.tabular-nums` utility in `app.css` so UI figures render in clean tabular `DM Sans` while technical IDs/keycaps keep `JetBrains Mono`.
 - Removed every colored `rounded-full` status dot and SVG/Canvas dot across `Sidebar.svelte`, `MachineSwitcher.svelte`, `VerdictInstrument.svelte`, `ConciseView.svelte`, `ThermalStressTester.svelte`, and `listingCard.ts`.

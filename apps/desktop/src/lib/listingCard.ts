@@ -109,7 +109,7 @@ export function renderListingCardCanvas(
   const pad = 40;
   const innerW = width - pad * 2;
 
-  // Top bench header
+  // Top bench header — matching open-ring + emerald-check squircle mark
   ctx.fillStyle = pal.surface;
   ctx.strokeStyle = pal.borderStrong;
   ctx.lineWidth = 1.5;
@@ -117,14 +117,21 @@ export function renderListingCardCanvas(
   ctx.fill();
   ctx.stroke();
 
+  ctx.strokeStyle = pal.secondary;
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = "butt";
+  ctx.beginPath();
+  ctx.arc(pad + 16, 48, 8.5, -0.15, Math.PI * 1.62, false);
+  ctx.stroke();
+
   ctx.strokeStyle = pal.green;
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 2.8;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.beginPath();
-  ctx.moveTo(pad + 9, 48.5);
-  ctx.lineTo(pad + 14, 53.5);
-  ctx.lineTo(pad + 23, 43.5);
+  ctx.moveTo(pad + 12, 47.5);
+  ctx.lineTo(pad + 15.2, 50.8);
+  ctx.lineTo(pad + 23.5, 42.2);
   ctx.stroke();
 
   ctx.fillStyle = pal.text;

@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/emblem.svg" width="88" height="88" alt="GoodAsNew emblem" />
+  <img src="assets/app-icon.png" width="96" height="96" alt="GoodAsNew app icon" />
   <h1>GoodAsNew</h1>
   <p><strong>Is that second-hand laptop actually good as new?</strong></p>
   <p>
