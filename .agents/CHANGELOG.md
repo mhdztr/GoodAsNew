@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ## [Unreleased]
 
+### Planned (2026-12-13 — Tracks A, B & C Expansion Roadmap)
+- Authored `.agents/ROADMAP_V2.md` detailing Phases 11–13 (`v1.2.0` Track A: Meetup & Buyer Trust, `v1.3.0` Track B: Deeper Hardware & Scammer Traps, `v1.4.0` Track C: Flipper & Refurbisher Workflow).
+- Updated `.agents/PHASES.md`, `.agents/AGENTS.md`, `.agents/PRD.md`, `.agents/DATA_SCHEMA.md`, and `.agents/SCORING.md` with checklists, backward-compatible schema extensions, and verdict scoring rules for all 12 planned features.
+
 ### Changed (2026-12-13 — Modern Apple HIG App Icon & Matching Emblem)
 - Added a studio-lit Space Black anodized aluminum squircle app icon (`assets/app-icon.png`, transparent `1024x1024` RGBA) featuring a satin silver open ring and dimensional emerald checkmark, and regenerated all Tauri desktop icon assets (`icon.icns`, `icon.ico`, `icon.png`, `32x32.png`, `64x64.png`, `128x128.png`, `128x128@2x.png`).
 - Updated `assets/emblem.svg`, `README.md`, `Sidebar.svelte`, and `listingCard.ts` to share the matching open-ring + emerald-checkmark squircle brand mark.

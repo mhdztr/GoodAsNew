@@ -18,6 +18,7 @@ Before modifying **any** file in any iteration or session, every AI agent **MUST
    - Canonical structs & JSON field names → `.agents/DATA_SCHEMA.md`
    - Visual system, spacing, color, motion, anti-slop → `.agents/DESIGN.md`
    - Offline guarantee & redaction policy → `.agents/PRIVACY.md`
+   - Post-v1.1 expansion specs (Tracks A, B & C) → `.agents/ROADMAP_V2.md`
 
 ---
 

@@ -155,3 +155,42 @@
 - `title`: `String`
 - `detail`: `String`
 - `leverage_note`: `Option<String>` (actionable negotiation / repair note)
+
+---
+
+## 4. Planned Schema Extensions (`v1.2–v1.4` — Tracks A, B & C)
+
+All additions below MUST be optional (`Option<T>` with `#[serde(default)]`) so existing `v1.0.0` / `v1.1.0` JSON snapshots and fixtures remain 100% backward-compatible.
+
+### Track A Extensions (`v1.2.0`)
+- **`ReportFingerprint`** (on `SystemReport.fingerprint: Option<ReportFingerprint>`):
+  - `algorithm`: `String` (`"sha256"`)
+  - `short_code`: `String` (e.g., `"GAN-7F3A-9C21-4E8B"`)
+  - `digest_hex`: `String` (64-char lowercase hex)
+  - `redacted_payload`: `bool`
+- **`PowerDrainResult`** (on `PhysicalChecklist.power_drain: Option<PowerDrainResult>`):
+  - `duration_secs`: `u16`
+  - `start_charge_pct`: `Option<f32>`, `end_charge_pct`: `Option<f32>`
+  - `min_voltage_mv`: `Option<u32>`, `max_draw_mw`: `Option<i32>`
+  - `charger_negotiated_w`: `Option<u16>`, `charging_confirmed`: `Option<bool>`
+- **`NegotiationEstimate`** (computed output, not stored in raw hardware probe):
+  - `asking_price`: `f64`, `currency`: `String`
+  - `line_items`: `Vec<RepairLineItem>` (`finding_id`, `label`, `estimated_cost`, `enabled`)
+  - `suggested_offer`: `Option<f64>` (`None` when a hard `DealbreakerLock` blocks purchase)
+- **`ReportComparison`** (computed by `crates/core/src/compare.rs`):
+  - `left_title`, `right_title`, `score_delta: i16`, `rows: Vec<ComparisonRow>` (`subsystem`, `metric`, `left_val`, `right_val`, `winner: "left" | "right" | "tie" | "info"`)
+
+### Track B Extensions (`v1.3.0`)
+- **`NetworkInfo` additions:**
+  - `wifi_rssi_dbm`: `Option<i32>`
+  - `wifi_link_speed_mbps`: `Option<u32>`
+  - `bluetooth_healthy`: `Option<bool>`
+- **`SecurityInfo` additions:**
+  - `bios_lock_source`: `Option<String>` (e.g., `"think-lmi"`, `"dell-wmi-sysman"`, `"hp-bioscfg"`, `"firmwarepasswd"`)
+- **`PhysicalChecklist` additions:**
+  - `touchscreen_passed`: `Option<bool>`
+  - `display_measured_hz`: `Option<f32>`
+  - `ram_sweep`: `Option<RamSweepResult>` (`bytes_tested: u64`, `passes_completed: u8`, `bit_errors: u64`, `duration_ms: u64`)
+
+### Track C Extensions (`v1.4.0`)
+- **`InventoryCsvRow`**: Flattened projection of `SystemReport` + `Verdict` + `ReportFingerprint` for RFC-4180 batch inventory CSV export.

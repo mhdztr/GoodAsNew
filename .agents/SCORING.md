@@ -90,3 +90,12 @@ Every rule outputs a structured `Finding`:
 
 ### 4.6 Compound "Money Pit" Rule
 Even if no single finding is `Critical`, **`>= 3` distinct `Warning` findings across different subsystems** (e.g., cooked battery + dying SSD + overheating CPU + soldered 8GB RAM) automatically escalates to **YELLOW ("Needs Heavy Work")** or **RED ("Money Pit / Parts Only")** depending on total estimated repairability.
+
+### 4.7 Planned Rules (`Phase 12` / Track B)
+| Condition | Severity | Fixability | Effect |
+| :--- | :--- | :--- | :--- |
+| BIOS supervisor / setup password enabled (`bios_password_set == true`) | `Critical` | `DealbreakerLock` | **Instant RED** (*"BIOS password locked — ask seller to clear before paying"*) |
+| RAM integrity sweep detects `bit_errors > 0` | `Critical` | `ModerateRepair` (socketed) / `PermanentOrExpensive` (soldered) | **Instant RED** (*"Memory errors detected — faulty RAM stick or board channel"*) |
+| Linux SATA SMART `Reallocated_Sector_Ct > 0` or `Current_Pending_Sector > 0` or `Offline_Uncorrectable > 0` | `Critical` | `CheapAndEasy` | **RED** (*"Failing SATA drive with bad sectors — replace immediately"*) |
+| 60s battery drain test shows `>= 5%` drop under light load or severe voltage sag | `Warning` | `CheapAndEasy` | **YELLOW** (*"Rapid battery drain under light load — unstable cells"*) |
+| Wi-Fi adapter present and connected with RSSI `<= -80 dBm` or Bluetooth radio fault | `Warning` | `CheapAndEasy` | **YELLOW** (*"Weak Wi-Fi signal or radio fault — check internal antenna cables"*) |

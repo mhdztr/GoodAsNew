@@ -2,7 +2,7 @@
 
 > **Rule:** Every iteration MUST check this file at start, work against the active phase, and update checkboxes + blockers + `.agents/CHANGELOG.md` before finishing.
 
-**Active Phase:** `v1.0.0 Shipped — Phases 0–10 Complete`
+**Active Phase:** `Phase 11 — Planned (Track A: Meetup & Buyer Trust — Phases 0–10 + v1.1.0 Shipped)`
 
 ---
 
@@ -135,3 +135,34 @@
 - [x] Verify end-to-end GitHub Actions Release workflow producing Windows `.exe`, macOS `.dmg`, Linux `.AppImage` + `.tar.gz`, and `SHA256SUMS.txt`
 - [x] Write package manager manifests (Scoop, Winget, Homebrew Cask/Tap, AUR `PKGBUILD`)
 - [x] Tag `v1.0.0` release
+- [x] Ship `v1.1.0` (Studio Instrument UI redesign, DM Sans typography, zero colored dots, in-app OS-native elevated scan via `pkexec`/Touch ID/UAC, verified `SHA256` packaging manifests, and Apple HIG app icon)
+
+---
+
+## Phase 11 — Track A: Meetup & Buyer Trust (`v1.2.0`)
+**Goal:** Deliver tamper-evident proof, side-by-side laptop comparison, offline repair-cost negotiation math, and live battery/charger testing. Detailed spec: `.agents/ROADMAP_V2.md` (Track A).
+
+- [ ] **A1. Side-by-Side Laptop Comparison (`Compare` Mode):** Implement `crates/core/src/compare.rs`, Tauri `compare_with_snapshot`, and desktop `CompareView.svelte` (load `.json` or sample fixture to compare battery, SSD, RAM, EDID, locks, and score delta)
+- [ ] **A2. Tamper-Evident Verification Fingerprint:** Implement canonical SHA-256 receipt code (`GAN-XXXX-XXXX-XXXX`) in `crates/core/src/fingerprint.rs`, print on PNG listing card / HTML / Markdown exports, and add `goodasnew verify` + in-app verifier
+- [ ] **A3. Offline Negotiation & Repair-Cost Calculator:** Implement `crates/core/src/negotiation.rs` mapping active findings to user-editable repair deductions + suggested counter-offer and copyable buyer message (blocks negotiation on hard dealbreakers)
+- [ ] **A4. Live 60s Battery Drain & USB-C PD Charger Test:** Add `HardwareProbe::probe_power()`, bounded 1 Hz power/voltage/wattage sampler commands, and `PowerDrainTester.svelte` catching voltage sag and fake/under-wattage chargers
+
+---
+
+## Phase 12 — Track B: Deeper Hardware & Scammer Traps (`v1.3.0`)
+**Goal:** Eliminate remaining hardware blind spots across Linux, macOS, and Windows without adding external binaries. Detailed spec: `.agents/ROADMAP_V2.md` (Track B).
+
+- [ ] **B1. Native Linux SATA SMART (`SG_IO`) & macOS NVMe SMART (`IONVMeSMARTInterface`):** Add shared ATA SMART parser (`crates/core/src/parsers/ata_smart.rs`), Linux `SG_IO` ATA pass-through in `probe-linux`, and IOKit `IONVMeSMARTInterface` endurance/TBW/media-error reads in `probe-macos`
+- [ ] **B2. Display Refresh/Motion & Touchscreen Digitizer Tester:** Add `DisplayMotionModal.svelte` (measured rAF Hz + moving smoothness bar) and `TouchscreenModal.svelte` (drag-grid dead-zone detector for 2-in-1s)
+- [ ] **B3. BIOS Supervisor Password & Firmware Lock Check:** Probe Linux `/sys/class/firmware-attributes/*/authentication/Admin/is_enabled`, Windows OEM WMI BIOS password classes (Lenovo/Dell/HP), and macOS firmware/startup security status; wire into `SCORING.md` Verdict Engine
+- [ ] **B4. Wi-Fi Signal Strength (RSSI) & Bluetooth Radio Sanity Check:** Read RSSI dBm + link speed and Bluetooth controller power state across Linux, Windows, and macOS to catch detached M.2 antennas after sloppy repairs
+- [ ] **B5. Lightweight 15-Second RAM Integrity Sweep:** Implement bounded (`<= 512 MiB` / `25%` free RAM) 3-pass pattern/walking-ones/PRNG memory check in `apps/desktop/src-tauri` + `RamSweepTester.svelte`
+
+---
+
+## Phase 13 — Track C: Flipper, Refurbisher & Power-User Workflow (`v1.4.0`)
+**Goal:** Streamline multi-laptop testing, before/after refurbishment proof, and single-USB cross-OS portability. Detailed spec: `.agents/ROADMAP_V2.md` (Track C).
+
+- [ ] **C1. Opt-In Local Inspection History & Batch CSV Export:** Implement `crates/core/src/export/csv.rs`, opt-in local snapshot saving, desktop History view, and 1-click inventory CSV export
+- [ ] **C2. CLI Diff & Refurbishment Proof (`goodasnew diff`):** Add `goodasnew diff before.json after.json [--export md|html|json]` generating clean before/after refurbishment proof reports
+- [ ] **C3. Multi-OS USB Portable Kit (`GoodAsNew-USB-Kit.zip`):** Add `package-usb-kit` step to `.github/workflows/release.yml` bundling Windows, macOS, and Linux binaries + `reports/` + `START_HERE.txt` into one checksummed release zip

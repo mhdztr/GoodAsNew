@@ -86,3 +86,13 @@ Quick 1-minute physical checks whose results feed into the exported report:
 - **Marketplace Listing Card (PNG):** Crisp, high-contrast summary image designed for Facebook Marketplace, eBay, Carousell, and Reddit (`r/hardwareswap`).
 - **Full Diagnostic Report:** Self-contained HTML, print-ready PDF, Markdown, and raw/redacted JSON.
 - **Companion CLI (`goodasnew`):** Scriptable terminal output (`--concise`, `--full`, `--json`, `--export`, `--redact/--no-redact`) for refurbishers and power users.
+
+---
+
+## 7. Planned Expansion (`v1.2–v1.4` — Tracks A, B & C)
+
+Full engineering specifications live in `.agents/ROADMAP_V2.md`:
+
+- **Track A — Meetup & Buyer Trust (`v1.2`):** Side-by-side laptop comparison (`Compare` mode), tamper-evident SHA-256 verification fingerprint (`GAN-XXXX-XXXX-XXXX`) on PNG/HTML/MD exports, offline asking-price & repair-cost negotiation calculator, and a live 60-second battery drain + USB-C PD charger handshake test.
+- **Track B — Deeper Hardware & Scammer Traps (`v1.3`):** Native Linux SATA SMART (`SG_IO`) and macOS NVMe SMART (`IONVMeSMARTInterface`), display refresh/motion & touchscreen digitizer grid testers, BIOS supervisor password / firmware lock detection, Wi-Fi RSSI + Bluetooth radio sanity checks (catching detached antennas), and a bounded 15-second RAM integrity sweep.
+- **Track C — Flipper & Refurbisher Workflow (`v1.4`):** Opt-in local inspection history + batch CSV inventory export, CLI `goodasnew diff before.json after.json` refurbishment proof reports, and a single multi-OS `GoodAsNew-USB-Kit.zip` release bundle.
