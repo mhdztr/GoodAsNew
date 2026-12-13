@@ -202,6 +202,23 @@ export interface SecurityInfo {
   os_license_status: string | null;
 }
 
+export interface ReportFingerprint {
+  algorithm: string;
+  short_code: string;
+  digest_hex: string;
+  redacted_payload: boolean;
+}
+
+export interface PowerDrainResult {
+  duration_secs: number;
+  start_charge_pct: number | null;
+  end_charge_pct: number | null;
+  min_voltage_mv: number | null;
+  max_draw_mw: number | null;
+  charger_negotiated_w: number | null;
+  charging_confirmed: boolean | null;
+}
+
 export interface PhysicalChecklist {
   dead_pixels_passed: boolean | null;
   keyboard_passed: boolean | null;
@@ -209,6 +226,7 @@ export interface PhysicalChecklist {
   webcam_passed: boolean | null;
   ports_checked: string[];
   notes: string | null;
+  power_drain?: PowerDrainResult | null;
 }
 
 export interface SystemReport {
@@ -228,6 +246,7 @@ export interface SystemReport {
   network: NetworkInfo;
   security: SecurityInfo;
   physical_checklist: PhysicalChecklist | null;
+  fingerprint?: ReportFingerprint | null;
 }
 
 export interface Finding {
@@ -271,5 +290,68 @@ export interface StressStatus {
   elapsed_secs: number;
   duration_secs: number;
   samples: ThermalSample[];
+}
+
+export interface PowerSample {
+  sec: number;
+  charge_percent: number | null;
+  power_draw_mw: number | null;
+  voltage_mv: number | null;
+  is_charging: boolean | null;
+  charger_watts: number | null;
+}
+
+export interface PowerTestStatus {
+  running: boolean;
+  elapsed_secs: number;
+  duration_secs: number;
+  samples: PowerSample[];
+  summary: PowerDrainResult | null;
+}
+
+export interface RepairLineItem {
+  finding_id: string;
+  label: string;
+  estimated_cost: number;
+  enabled: boolean;
+}
+
+export interface NegotiationEstimate {
+  asking_price: number;
+  currency: string;
+  walk_away: boolean;
+  walk_away_reason: string | null;
+  line_items: RepairLineItem[];
+  total_deduction: number;
+  suggested_offer: number | null;
+}
+
+export type ComparisonWinner = "left" | "right" | "tie" | "info";
+
+export interface ComparisonRow {
+  subsystem: string;
+  metric: string;
+  left_val: string;
+  right_val: string;
+  winner: ComparisonWinner;
+}
+
+export interface ReportComparison {
+  left_title: string;
+  right_title: string;
+  left_zone: VerdictZone;
+  right_zone: VerdictZone;
+  left_score: number;
+  right_score: number;
+  score_delta: number;
+  rows: ComparisonRow[];
+}
+
+export interface VerifyResult {
+  verified: boolean;
+  computed_code: string;
+  embedded_code: string | null;
+  redacted_payload: boolean;
+  model_label: string;
 }
 

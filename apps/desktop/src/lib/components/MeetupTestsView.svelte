@@ -5,6 +5,7 @@
   import AudioMicTester from "./AudioMicTester.svelte";
   import DeadPixelModal from "./DeadPixelModal.svelte";
   import KeyboardTester from "./KeyboardTester.svelte";
+  import PowerDrainTester from "./PowerDrainTester.svelte";
   import ThermalStressTester from "./ThermalStressTester.svelte";
   import WebcamTrackpadTester from "./WebcamTrackpadTester.svelte";
 
@@ -204,6 +205,13 @@
 
     <ThermalStressTester {onNotify} />
   </div>
+
+  <!-- Live Battery Drain & USB-C PD Charger Sanity Test -->
+  <PowerDrainTester
+    savedResult={current().power_drain ?? null}
+    onSaveResult={(res) => updateField("power_drain", res)}
+    {onNotify}
+  />
 
   <!-- Keyboard & Chatter Tester -->
   <KeyboardTester

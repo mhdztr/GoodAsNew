@@ -360,8 +360,11 @@ export function renderListingCardCanvas(
   // Footer
   ctx.font = `400 12px ${MONO}`;
   ctx.fillStyle = pal.muted;
+  const receiptSuffix = report.fingerprint?.short_code
+    ? ` · Receipt ${report.fingerprint.short_code}`
+    : "";
   ctx.fillText(
-    `Inspected offline with GoodAsNew v${report.schema_version} · Zero telemetry`,
+    `Inspected offline with GoodAsNew v${report.schema_version}${receiptSuffix} · Zero telemetry`,
     pad,
     height - 24,
   );

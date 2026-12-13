@@ -164,6 +164,7 @@ impl HardwareProbe for WindowsProbe {
             network: merged.network,
             security: merged.security,
             physical_checklist: None,
+            fingerprint: None,
         })
     }
 }

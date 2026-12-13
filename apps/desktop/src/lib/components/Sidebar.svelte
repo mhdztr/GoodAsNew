@@ -1,11 +1,13 @@
 <script lang="ts">
-  import { Activity, HelpCircle, Layers, Search, SlidersHorizontal } from "lucide-svelte";
+  import { Activity, HelpCircle, Layers, Scale, Search, SlidersHorizontal } from "lucide-svelte";
   import { formatBytes, formatStorageCapacity } from "../format";
   import type { ScanResult } from "../types";
 
+  type NavTab = "overview" | "deep_dive" | "meetup_tests" | "compare";
+
   interface Props {
-    activeTab: "overview" | "deep_dive" | "meetup_tests";
-    onTabChange: (tab: "overview" | "deep_dive" | "meetup_tests") => void;
+    activeTab: NavTab;
+    onTabChange: (tab: NavTab) => void;
     onOpenSearch: () => void;
     onOpenSubsystem: (category: string) => void;
     onOpenShortcuts: () => void;
@@ -22,13 +24,14 @@
   }: Props = $props();
 
   const navItems: {
-    id: "overview" | "deep_dive" | "meetup_tests";
+    id: NavTab;
     label: string;
     shortcut: string;
   }[] = [
     { id: "overview", label: "Overview", shortcut: "1" },
     { id: "deep_dive", label: "Deep dive", shortcut: "2" },
     { id: "meetup_tests", label: "Meetup tests", shortcut: "3" },
+    { id: "compare", label: "Compare", shortcut: "4" },
   ];
 
   interface SubsystemItem {
@@ -221,8 +224,10 @@
               <Activity size={16} strokeWidth={1.5} />
             {:else if item.id === "deep_dive"}
               <Layers size={16} strokeWidth={1.5} />
-            {:else}
+            {:else if item.id === "meetup_tests"}
               <SlidersHorizontal size={16} strokeWidth={1.5} />
+            {:else}
+              <Scale size={16} strokeWidth={1.5} />
             {/if}
           </span>
           <span>{item.label}</span>
@@ -260,6 +265,6 @@
     class="tabular-nums mt-auto flex items-center justify-between border-t border-[var(--border-hairline)] px-4 py-3 text-[12px] text-[var(--text-muted)]"
   >
     <span>Offline</span>
-    <span>v1.1</span>
+    <span>v1.2</span>
   </div>
 </aside>

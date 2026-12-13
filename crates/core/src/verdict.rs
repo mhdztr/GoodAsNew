@@ -839,6 +839,7 @@ mod tests {
                 ..Default::default()
             },
             physical_checklist: None,
+            fingerprint: None,
         };
 
         let verdict = evaluate_verdict(&report);
@@ -923,6 +924,7 @@ mod tests {
             network: Default::default(),
             security: SecurityInfo::default(),
             physical_checklist: None,
+            fingerprint: None,
         };
 
         let redacted = crate::redact_report(&report);

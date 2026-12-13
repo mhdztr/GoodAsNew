@@ -5,10 +5,12 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use goodasnew_core::{
-    HardwareProbe, PhysicalChecklist, PrivilegeTier, SystemReport, Verdict, evaluate_verdict,
-    export_html, export_markdown, redact_report,
+    HardwareProbe, NegotiationEstimate, PhysicalChecklist, PowerDrainResult, PrivilegeTier,
+    ReportComparison, SystemReport, Verdict, attach_fingerprint, compare_reports,
+    compute_fingerprint, estimate_negotiation, evaluate_verdict, export_html, export_markdown,
+    redact_report, verify_fingerprint,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::State;
 
 /// Single telemetry sample captured during the 20-second thermal & fan check.
@@ -48,11 +50,68 @@ impl Default for StressInner {
     }
 }
 
-/// Cached raw inspection report and thermal stress state.
+/// Single telemetry sample captured during the live battery drain & PD charger test.
+#[derive(Debug, Clone, Serialize)]
+pub struct PowerSample {
+    pub sec: u16,
+    pub charge_percent: Option<f32>,
+    pub power_draw_mw: Option<i32>,
+    pub voltage_mv: Option<u32>,
+    pub is_charging: Option<bool>,
+    pub charger_watts: Option<u16>,
+}
+
+/// Live status of the bounded 60-second battery drain & PD charger sanity test.
+#[derive(Debug, Clone, Serialize)]
+pub struct PowerTestStatus {
+    pub running: bool,
+    pub elapsed_secs: u16,
+    pub duration_secs: u16,
+    pub samples: Vec<PowerSample>,
+    pub summary: Option<PowerDrainResult>,
+}
+
+pub struct PowerTestInner {
+    pub running: bool,
+    pub elapsed_secs: u16,
+    pub duration_secs: u16,
+    pub samples: Vec<PowerSample>,
+    pub cancel: Arc<AtomicBool>,
+}
+
+impl Default for PowerTestInner {
+    fn default() -> Self {
+        Self {
+            running: false,
+            elapsed_secs: 0,
+            duration_secs: 60,
+            samples: Vec::new(),
+            cancel: Arc::new(AtomicBool::new(false)),
+        }
+    }
+}
+
+/// Result of offline SHA-256 snapshot verification.
+#[derive(Debug, Clone, Serialize)]
+pub struct VerifyResult {
+    pub verified: bool,
+    pub computed_code: String,
+    pub embedded_code: Option<String>,
+    pub redacted_payload: bool,
+    pub model_label: String,
+}
+
+#[derive(Deserialize)]
+struct WrappedReport {
+    report: SystemReport,
+}
+
+/// Cached raw inspection report, thermal stress state, and power drain test state.
 #[derive(Default)]
 pub struct AppState {
     pub last_raw_report: Mutex<Option<SystemReport>>,
     pub stress: Arc<Mutex<StressInner>>,
+    pub power_test: Arc<Mutex<PowerTestInner>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -124,17 +183,57 @@ fn active_probe() -> Box<dyn HardwareProbe> {
 }
 
 pub fn build_scan_result(source: String, raw: &SystemReport, redact: bool) -> ScanResult {
-    let report = if redact {
+    let base = if redact {
         redact_report(raw)
     } else {
         raw.clone()
     };
+    let report = attach_fingerprint(&base);
     let verdict = evaluate_verdict(&report);
     ScanResult {
         source,
         report,
         verdict,
     }
+}
+
+fn parse_report_json(raw: &str) -> Result<SystemReport, String> {
+    if let Ok(wrapped) = serde_json::from_str::<WrappedReport>(raw) {
+        return Ok(wrapped.report);
+    }
+    serde_json::from_str::<SystemReport>(raw)
+        .map_err(|err| format!("invalid GoodAsNew JSON snapshot: {err}"))
+}
+
+fn summarize_power_samples(samples: &[PowerSample], elapsed: u16) -> Option<PowerDrainResult> {
+    if samples.is_empty() {
+        return None;
+    }
+    let start_charge_pct = samples.iter().find_map(|s| s.charge_percent);
+    let end_charge_pct = samples.iter().rev().find_map(|s| s.charge_percent);
+    let min_voltage_mv = samples.iter().filter_map(|s| s.voltage_mv).min();
+    let max_draw_mw = samples
+        .iter()
+        .filter_map(|s| s.power_draw_mw)
+        .max_by_key(|v| v.unsigned_abs());
+    let charger_negotiated_w = samples.iter().filter_map(|s| s.charger_watts).max();
+    let charging_confirmed = if samples.iter().any(|s| s.is_charging == Some(true)) {
+        Some(true)
+    } else if samples.iter().any(|s| s.is_charging == Some(false)) {
+        Some(false)
+    } else {
+        None
+    };
+
+    Some(PowerDrainResult {
+        duration_secs: elapsed,
+        start_charge_pct,
+        end_charge_pct,
+        min_voltage_mv,
+        max_draw_mw,
+        charger_negotiated_w,
+        charging_confirmed,
+    })
 }
 
 fn find_fixture(id: &str) -> Result<SystemReport, String> {
@@ -615,11 +714,12 @@ fn export_text_report(
     let raw = guard
         .as_ref()
         .ok_or_else(|| "no scan report loaded yet".to_string())?;
-    let report = if redact {
+    let base = if redact {
         redact_report(raw)
     } else {
         raw.clone()
     };
+    let report = attach_fingerprint(&base);
     let verdict = evaluate_verdict(&report);
 
     match format.to_ascii_lowercase().as_str() {
@@ -650,6 +750,217 @@ fn get_elevate_command() -> String {
     }
 }
 
+#[tauri::command]
+fn compare_with_fixture(
+    fixture_id: String,
+    redact: bool,
+    state: State<'_, AppState>,
+) -> Result<ReportComparison, String> {
+    let guard = state
+        .last_raw_report
+        .lock()
+        .map_err(|_| "state lock poisoned".to_string())?;
+    let left_raw = guard
+        .as_ref()
+        .ok_or_else(|| "no scan report loaded yet".to_string())?;
+    let left = if redact {
+        redact_report(left_raw)
+    } else {
+        left_raw.clone()
+    };
+    let right_raw = find_fixture(&fixture_id)?;
+    let right = if redact {
+        redact_report(&right_raw)
+    } else {
+        right_raw
+    };
+    Ok(compare_reports(&left, &right))
+}
+
+#[tauri::command]
+fn compare_with_json(
+    json_content: String,
+    redact: bool,
+    state: State<'_, AppState>,
+) -> Result<ReportComparison, String> {
+    let guard = state
+        .last_raw_report
+        .lock()
+        .map_err(|_| "state lock poisoned".to_string())?;
+    let left_raw = guard
+        .as_ref()
+        .ok_or_else(|| "no scan report loaded yet".to_string())?;
+    let left = if redact {
+        redact_report(left_raw)
+    } else {
+        left_raw.clone()
+    };
+    let right_raw = parse_report_json(&json_content)?;
+    let right = if redact {
+        redact_report(&right_raw)
+    } else {
+        right_raw
+    };
+    Ok(compare_reports(&left, &right))
+}
+
+#[tauri::command]
+fn verify_report_json(
+    json_content: String,
+    expected_code: Option<String>,
+) -> Result<VerifyResult, String> {
+    let report = parse_report_json(&json_content)?;
+    let computed = compute_fingerprint(&report);
+    let verified = verify_fingerprint(&report, expected_code.as_deref());
+    let model_label = match (&report.identity.manufacturer, &report.identity.model) {
+        (Some(mfr), Some(mdl))
+            if !mdl
+                .to_ascii_lowercase()
+                .starts_with(&mfr.to_ascii_lowercase()) =>
+        {
+            format!("{mfr} {mdl}")
+        }
+        (_, Some(mdl)) => mdl.clone(),
+        (Some(mfr), None) => mfr.clone(),
+        _ => "Unknown laptop".to_string(),
+    };
+    Ok(VerifyResult {
+        verified,
+        computed_code: computed.short_code,
+        embedded_code: report.fingerprint.as_ref().map(|f| f.short_code.clone()),
+        redacted_payload: report.probe_meta.redacted,
+        model_label,
+    })
+}
+
+#[tauri::command]
+fn estimate_negotiation_cmd(
+    asking_price: f64,
+    currency: String,
+    redact: bool,
+    state: State<'_, AppState>,
+) -> Result<NegotiationEstimate, String> {
+    let guard = state
+        .last_raw_report
+        .lock()
+        .map_err(|_| "state lock poisoned".to_string())?;
+    let raw = guard
+        .as_ref()
+        .ok_or_else(|| "no scan report loaded yet".to_string())?;
+    let report = if redact {
+        redact_report(raw)
+    } else {
+        raw.clone()
+    };
+    let verdict = evaluate_verdict(&report);
+    Ok(estimate_negotiation(&verdict, asking_price, &currency))
+}
+
+#[tauri::command]
+fn start_power_test(duration_secs: u16, state: State<'_, AppState>) -> Result<(), String> {
+    let dur = duration_secs.clamp(10, 60);
+    let cancel_token = Arc::new(AtomicBool::new(false));
+
+    {
+        let mut guard = state
+            .power_test
+            .lock()
+            .map_err(|_| "power test lock poisoned".to_string())?;
+        guard.cancel.store(true, Ordering::SeqCst);
+        guard.running = true;
+        guard.elapsed_secs = 0;
+        guard.duration_secs = dur;
+        guard.samples.clear();
+        guard.cancel = Arc::clone(&cancel_token);
+    }
+
+    let power_arc = Arc::clone(&state.power_test);
+    let cancel = Arc::clone(&cancel_token);
+    std::thread::spawn(move || {
+        let started = Instant::now();
+        for sec in 0..=dur {
+            if cancel.load(Ordering::Relaxed) {
+                break;
+            }
+            let sample = match active_probe().probe_power() {
+                Ok((bat, adp)) => PowerSample {
+                    sec,
+                    charge_percent: bat.as_ref().and_then(|b| b.charge_percent),
+                    power_draw_mw: bat.as_ref().and_then(|b| b.power_draw_mw),
+                    voltage_mv: bat.as_ref().and_then(|b| b.voltage_mv),
+                    is_charging: bat.as_ref().map(|b| {
+                        b.status.eq_ignore_ascii_case("charging")
+                            || b.status.eq_ignore_ascii_case("full")
+                    }),
+                    charger_watts: adp.as_ref().and_then(|a| a.wattage_w),
+                },
+                Err(_) => PowerSample {
+                    sec,
+                    charge_percent: None,
+                    power_draw_mw: None,
+                    voltage_mv: None,
+                    is_charging: None,
+                    charger_watts: None,
+                },
+            };
+
+            if let Ok(mut guard) = power_arc.lock() {
+                if !Arc::ptr_eq(&guard.cancel, &cancel) {
+                    break;
+                }
+                guard.elapsed_secs = sec;
+                guard.samples.push(sample);
+            }
+
+            if sec == dur || started.elapsed() >= Duration::from_secs(u64::from(dur)) {
+                break;
+            }
+            for _ in 0..10 {
+                if cancel.load(Ordering::Relaxed) {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        }
+
+        cancel.store(true, Ordering::SeqCst);
+        if let Ok(mut guard) = power_arc.lock()
+            && Arc::ptr_eq(&guard.cancel, &cancel)
+        {
+            guard.running = false;
+        }
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+fn get_power_test_status(state: State<'_, AppState>) -> Result<PowerTestStatus, String> {
+    let guard = state
+        .power_test
+        .lock()
+        .map_err(|_| "power test lock poisoned".to_string())?;
+    let summary = summarize_power_samples(&guard.samples, guard.elapsed_secs);
+    Ok(PowerTestStatus {
+        running: guard.running,
+        elapsed_secs: guard.elapsed_secs,
+        duration_secs: guard.duration_secs,
+        samples: guard.samples.clone(),
+        summary,
+    })
+}
+
+#[tauri::command]
+fn stop_power_test(state: State<'_, AppState>) -> Result<(), String> {
+    let mut guard = state
+        .power_test
+        .lock()
+        .map_err(|_| "power test lock poisoned".to_string())?;
+    guard.cancel.store(true, Ordering::SeqCst);
+    guard.running = false;
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -664,6 +975,13 @@ pub fn run() {
             start_stress_burst,
             get_stress_status,
             stop_stress_burst,
+            start_power_test,
+            get_power_test_status,
+            stop_power_test,
+            compare_with_fixture,
+            compare_with_json,
+            verify_report_json,
+            estimate_negotiation_cmd,
             export_text_report,
             get_elevate_command,
         ])
@@ -747,5 +1065,26 @@ mod tests {
             escape_powershell_single_quoted("C:\\Users\\O'Brien\\app.exe"),
             "C:\\Users\\O''Brien\\app.exe"
         );
+    }
+
+    #[test]
+    fn scan_result_attaches_verifiable_fingerprint() {
+        let mint = find_fixture("mint_thinkpad_t14").expect("mint fixture");
+        let res = build_scan_result("mint_thinkpad_t14".to_string(), &mint, true);
+        let fp = res
+            .report
+            .fingerprint
+            .as_ref()
+            .expect("fingerprint attached");
+        assert!(fp.short_code.starts_with("GAN-"));
+        assert!(verify_fingerprint(&res.report, Some(&fp.short_code)));
+
+        let wrapped = serde_json::to_string(&serde_json::json!({
+            "report": res.report,
+            "verdict": res.verdict
+        }))
+        .unwrap();
+        let parsed = parse_report_json(&wrapped).expect("wrapped JSON parses");
+        assert!(verify_fingerprint(&parsed, None));
     }
 }

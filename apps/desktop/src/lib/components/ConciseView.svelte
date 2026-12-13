@@ -4,6 +4,7 @@
     formatBytes,
     formatFixability,
     formatHours,
+    formatIdentityTitle,
     formatMwh,
     formatSeverity,
     formatStorageCapacity,
@@ -11,14 +12,18 @@
     plural,
   } from "../format";
   import type { FindingSeverity, SystemReport, Verdict } from "../types";
+  import NegotiationCard from "./NegotiationCard.svelte";
 
   interface Props {
     report: SystemReport;
     verdict: Verdict;
+    redact: boolean;
+    source: string;
     onOpenDeepDive: (category: string) => void;
+    onNotify: (msg: string, chime?: boolean) => void;
   }
 
-  let { report, verdict, onOpenDeepDive }: Props = $props();
+  let { report, verdict, redact, source, onOpenDeepDive, onNotify }: Props = $props();
 
   function severityColor(sev: FindingSeverity): string {
     switch (sev) {
@@ -542,4 +547,12 @@
       </span>
     </button>
   </section>
+
+  <!-- Offline Negotiation & Repair-Cost Estimator -->
+  <NegotiationCard
+    {redact}
+    {source}
+    modelTitle={formatIdentityTitle(report.identity)}
+    {onNotify}
+  />
 </div>

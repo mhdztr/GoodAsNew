@@ -116,6 +116,7 @@ impl HardwareProbe for MacosProbe {
             network: prof.network,
             security,
             physical_checklist: None,
+            fingerprint: None,
         })
     }
 }

@@ -124,6 +124,20 @@ pub fn export_markdown(report: &SystemReport, verdict: &Verdict) -> String {
                 chk.ports_checked.join(", ")
             );
         }
+        if let Some(pd) = &chk.power_drain {
+            let delta = match (pd.start_charge_pct, pd.end_charge_pct) {
+                (Some(s), Some(e)) => format!("{s:.0}% -> {e:.0}%"),
+                _ => "n/a".to_string(),
+            };
+            let charger = pd
+                .charger_negotiated_w
+                .map_or_else(|| "Unplugged".to_string(), |w| format!("{w}W PD"));
+            let _ = writeln!(
+                out,
+                "- **Power drain test ({}s):** Charge {delta} · Charger: {charger}",
+                pd.duration_secs
+            );
+        }
         if let Some(notes) = chk
             .notes
             .as_deref()
@@ -141,6 +155,14 @@ pub fn export_markdown(report: &SystemReport, verdict: &Verdict) -> String {
             let _ = writeln!(out, "- `{}`: {}", lm.field_path, lm.reason);
         }
         let _ = writeln!(out);
+    }
+
+    if let Some(fp) = &report.fingerprint {
+        let _ = writeln!(
+            out,
+            "---\n*Verification receipt: `{}` (SHA-256, offline)*\n",
+            fp.short_code
+        );
     }
 
     out
@@ -305,6 +327,7 @@ mod tests {
             webcam_passed: Some(true),
             ports_checked: vec!["USB-C Charging".to_string(), "HDMI".to_string()],
             notes: Some("Minor scuff on lid corner".to_string()),
+            power_drain: None,
         });
         let verdict = evaluate_verdict(&mint);
         let md = export_markdown(&mint, &verdict);

@@ -1,6 +1,6 @@
 use thiserror::Error;
 
-use crate::schema::{PrivilegeTier, SystemReport, ThermalSnapshot};
+use crate::schema::{AdapterInfo, BatteryInfo, PrivilegeTier, SystemReport, ThermalSnapshot};
 
 /// Errors produced by platform hardware probes.
 #[derive(Debug, Error)]
@@ -24,5 +24,11 @@ pub trait HardwareProbe: Send + Sync {
     /// Lightweight thermal and fan probe used during live stress sampling.
     fn probe_thermals(&self) -> Result<ThermalSnapshot, ProbeError> {
         Ok(self.probe_all()?.thermals)
+    }
+
+    /// Lightweight battery and AC adapter probe used during live power/PD drain tests.
+    fn probe_power(&self) -> Result<(Option<BatteryInfo>, Option<AdapterInfo>), ProbeError> {
+        let report = self.probe_all()?;
+        Ok((report.battery, report.adapter))
     }
 }

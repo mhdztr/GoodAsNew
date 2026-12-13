@@ -105,6 +105,7 @@ mod tests {
             },
             security: Default::default(),
             physical_checklist: None,
+            fingerprint: None,
         };
 
         let redacted = redact_report(&raw_report);

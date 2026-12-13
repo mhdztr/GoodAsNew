@@ -107,7 +107,20 @@ impl HardwareProbe for LinuxProbe {
             network: net,
             security: sec,
             physical_checklist: None,
+            fingerprint: None,
         })
+    }
+
+    fn probe_power(
+        &self,
+    ) -> Result<
+        (
+            Option<goodasnew_core::BatteryInfo>,
+            Option<goodasnew_core::AdapterInfo>,
+        ),
+        ProbeError,
+    > {
+        Ok(power::probe_power())
     }
 }
 

@@ -7,6 +7,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ## [Unreleased]
 
+### Added (2026-12-13 — Phase 11 / Track A: Meetup & Buyer Trust)
+- **A1. Side-by-Side Laptop Comparison (`Compare` View, shortcut `4`):** Implemented `crates/core/src/compare.rs`, Tauri `compare_with_fixture` & `compare_with_json`, and `CompareView.svelte` to compare the active machine against any sample fixture or uploaded `.json` snapshot across condition score, battery, memory, storage, CPU, GPU, display EDID, and ownership locks.
+- **A2. Tamper-Evident SHA-256 Verification Fingerprint:** Implemented deterministic `crates/core/src/fingerprint.rs` (`GAN-XXXX-XXXX-XXXX` receipt code), attached it automatically to every CLI & desktop `ScanResult` and JSON/HTML/Markdown/PNG export, added `goodasnew verify <report.json> [RECEIPT_CODE]`, and built the offline receipt verifier inside `CompareView.svelte` + click-to-copy receipt display in `VerdictInstrument.svelte`.
+- **A3. Offline Negotiation & Repair-Cost Calculator:** Implemented `crates/core/src/negotiation.rs` and `NegotiationCard.svelte` inside Overview with multi-currency support (`USD`, `EUR`, `GBP`, `IDR`), editable repair deductions, walk-away blocking on hard ownership locks / dead dGPUs, and one-click **Copy buyer message**.
+- **A4. Live 60-Second Battery Drain & USB-C PD Charger Check:** Added lightweight `HardwareProbe::probe_power()` (overridden on `LinuxProbe`), bounded 1 Hz sampler commands (`start_power_test`, `get_power_test_status`, `stop_power_test`), and `PowerDrainTester.svelte` inside `MeetupTestsView.svelte` with a smooth Bezier wattage curve and automatic persistence into `PhysicalChecklist.power_drain` and HTML/Markdown exports.
+
 ### Planned (2026-12-13 — Tracks A, B & C Expansion Roadmap)
 - Authored `.agents/ROADMAP_V2.md` detailing Phases 11–13 (`v1.2.0` Track A: Meetup & Buyer Trust, `v1.3.0` Track B: Deeper Hardware & Scammer Traps, `v1.4.0` Track C: Flipper & Refurbisher Workflow).
 - Updated `.agents/PHASES.md`, `.agents/AGENTS.md`, `.agents/PRD.md`, `.agents/DATA_SCHEMA.md`, and `.agents/SCORING.md` with checklists, backward-compatible schema extensions, and verdict scoring rules for all 12 planned features.

@@ -10,6 +10,7 @@
     updatePhysicalChecklist,
   } from "./lib/api";
   import { isSoundEnabled, playConfirm, playTick, setSoundEnabled } from "./lib/sound";
+  import CompareView from "./lib/components/CompareView.svelte";
   import ConciseView from "./lib/components/ConciseView.svelte";
   import DeepDiveView from "./lib/components/DeepDiveView.svelte";
   import ListingCardModal from "./lib/components/ListingCardModal.svelte";
@@ -23,7 +24,7 @@
 
   let scan = $state<ScanResult | null>(null);
   let fixtures = $state<FixtureMeta[]>([]);
-  let activeTab = $state<"overview" | "deep_dive" | "meetup_tests">("overview");
+  let activeTab = $state<"overview" | "deep_dive" | "meetup_tests" | "compare">("overview");
   let deepDiveCategory = $state("all");
   let source = $state("live");
   let redact = $state(true);
@@ -54,6 +55,7 @@
   const activeTabLabel = $derived.by(() => {
     if (activeTab === "overview") return "Overview";
     if (activeTab === "deep_dive") return "Deep dive";
+    if (activeTab === "compare") return "Compare";
     return "Meetup tests";
   });
 
@@ -194,6 +196,9 @@
       playTick();
     } else if (event.key === "3") {
       activeTab = "meetup_tests";
+      playTick();
+    } else if (event.key === "4") {
+      activeTab = "compare";
       playTick();
     } else if (event.key === "/") {
       event.preventDefault();
@@ -358,7 +363,10 @@
               <ConciseView
                 report={scan.report}
                 verdict={scan.verdict}
+                {redact}
+                {source}
                 onOpenDeepDive={openDeepDive}
+                onNotify={showToast}
               />
             </div>
           {:else if activeTab === "deep_dive"}
@@ -370,6 +378,15 @@
                 onRunElevatedScan={handleElevatedScan}
                 initialCategory={deepDiveCategory}
                 bind:searchInputEl
+                onNotify={showToast}
+              />
+            </div>
+          {:else if activeTab === "compare"}
+            <div class="bench-enter">
+              <CompareView
+                {fixtures}
+                {redact}
+                {source}
                 onNotify={showToast}
               />
             </div>

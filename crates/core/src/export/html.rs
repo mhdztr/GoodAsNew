@@ -270,6 +270,23 @@ pub fn export_html(report: &SystemReport, verdict: &Verdict) -> String {
         } else {
             escape_html(&chk.ports_checked.join(", "))
         };
+        let power_row = chk
+            .power_drain
+            .as_ref()
+            .map(|pd| {
+                let delta = match (pd.start_charge_pct, pd.end_charge_pct) {
+                    (Some(s), Some(e)) => format!("{s:.0}% to {e:.0}%"),
+                    _ => "n/a".to_string(),
+                };
+                let charger = pd
+                    .charger_negotiated_w
+                    .map_or_else(|| "Battery only".to_string(), |w| format!("{w}W negotiated"));
+                format!(
+                    r#"<tr><td>Power drain ({}s)</td><td class="mono">{delta} · {charger}</td></tr>"#,
+                    pd.duration_secs
+                )
+            })
+            .unwrap_or_default();
         let notes_row = chk
             .notes
             .as_deref()
@@ -287,6 +304,7 @@ pub fn export_html(report: &SystemReport, verdict: &Verdict) -> String {
       <tr><td>Audio &amp; microphone</td><td class="mono">{}</td></tr>
       <tr><td>Webcam</td><td class="mono">{}</td></tr>
       <tr><td>Ports &amp; body</td><td>{ports}</td></tr>
+      {power_row}
       {notes_row}
     </tbody>
   </table>"#,
@@ -297,13 +315,20 @@ pub fn export_html(report: &SystemReport, verdict: &Verdict) -> String {
         );
     }
 
+    let receipt = report
+        .fingerprint
+        .as_ref()
+        .map(|fp| format!(" · Receipt: {}", escape_html(&fp.short_code)))
+        .unwrap_or_default();
+
     let _ = writeln!(
         out,
-        r#"  <footer class="mono">Generated offline by GoodAsNew v{} · Zero network telemetry</footer>
+        r#"  <footer class="mono">Generated offline by GoodAsNew v{}{} · Zero network telemetry</footer>
 </div>
 </body>
 </html>"#,
-        escape_html(&report.schema_version)
+        escape_html(&report.schema_version),
+        receipt
     );
 
     out
@@ -344,6 +369,7 @@ mod tests {
             webcam_passed: Some(false),
             ports_checked: vec!["USB-A".to_string()],
             notes: Some("<img src=x onerror=alert(1)>clean".to_string()),
+            power_drain: None,
         });
         let verdict = evaluate_verdict(&report);
         let html = export_html(&report, &verdict);

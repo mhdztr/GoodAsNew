@@ -3,15 +3,21 @@ use std::path::{Path, PathBuf};
 use std::process;
 
 use goodasnew_core::{
-    FindingSeverity, HardwareProbe, SystemReport, Verdict, VerdictZone, evaluate_verdict,
-    export_html, export_markdown, redact_report,
+    FindingSeverity, HardwareProbe, SystemReport, Verdict, VerdictZone, attach_fingerprint,
+    compute_fingerprint, evaluate_verdict, export_html, export_markdown, redact_report,
+    verify_fingerprint,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Serialize)]
 struct CliOutput<'a> {
     report: &'a SystemReport,
     verdict: &'a Verdict,
+}
+
+#[derive(Deserialize)]
+struct WrappedReport {
+    report: SystemReport,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,6 +44,8 @@ struct CliOptions {
     elevate_hint: bool,
     show_version: bool,
     show_help: bool,
+    verify_path: Option<PathBuf>,
+    verify_expected: Option<String>,
 }
 
 impl Default for CliOptions {
@@ -51,6 +59,8 @@ impl Default for CliOptions {
             elevate_hint: false,
             show_version: false,
             show_help: false,
+            verify_path: None,
+            verify_expected: None,
         }
     }
 }
@@ -67,6 +77,13 @@ where
         match arg.as_str() {
             "-V" | "--version" => opts.show_version = true,
             "-h" | "--help" => opts.show_help = true,
+            "verify" => {
+                let path = iter
+                    .next()
+                    .ok_or_else(|| "verify requires a JSON report path".to_string())?;
+                opts.verify_path = Some(PathBuf::from(path));
+                opts.verify_expected = iter.next();
+            }
             "--concise" => opts.mode = OutputMode::Concise,
             "--full" => opts.mode = OutputMode::Full,
             "--json" => opts.mode = OutputMode::Json,
@@ -137,12 +154,19 @@ fn resolve_fixture_path(name_or_path: &str) -> PathBuf {
     ))
 }
 
+fn parse_report_json(raw: &str) -> Result<SystemReport, String> {
+    if let Ok(wrapped) = serde_json::from_str::<WrappedReport>(raw) {
+        return Ok(wrapped.report);
+    }
+    serde_json::from_str::<SystemReport>(raw)
+        .map_err(|e| format!("failed to parse GoodAsNew JSON report: {e}"))
+}
+
 fn load_fixture_report(name_or_path: &str) -> Result<SystemReport, String> {
     let path = resolve_fixture_path(name_or_path);
     let raw = std::fs::read_to_string(&path)
         .map_err(|e| format!("failed to read fixture '{}': {e}", path.display()))?;
-    serde_json::from_str(&raw)
-        .map_err(|e| format!("failed to parse fixture '{}': {e}", path.display()))
+    parse_report_json(&raw).map_err(|e| format!("fixture '{}': {e}", path.display()))
 }
 
 struct Palette {
@@ -305,6 +329,13 @@ fn render_concise(report: &SystemReport, verdict: &Verdict, pal: &Palette) -> St
         ));
     }
 
+    if let Some(fp) = &report.fingerprint {
+        out.push_str(&format!(
+            "Receipt: {} (SHA-256)\n",
+            pal.paint("2", &fp.short_code)
+        ));
+    }
+
     out
 }
 
@@ -407,7 +438,7 @@ fn main() {
     if opts.show_help {
         println!(
             "GoodAsNew {} — portable second-hand laptop inspector\n\n\
-             Usage:\n  goodasnew [OPTIONS]\n\n\
+             Usage:\n  goodasnew [OPTIONS]\n  goodasnew verify <REPORT.JSON> [RECEIPT_CODE]\n\n\
              Options:\n  \
                --concise             Show 10-second Verdict & health snapshot (default)\n  \
                --full                Include full hardware Deep Dive breakdown\n  \
@@ -422,6 +453,41 @@ fn main() {
             env!("CARGO_PKG_VERSION")
         );
         return;
+    }
+
+    if let Some(verify_path) = &opts.verify_path {
+        let raw = match std::fs::read_to_string(verify_path) {
+            Ok(s) => s,
+            Err(err) => {
+                eprintln!("error reading '{}': {err}", verify_path.display());
+                process::exit(1);
+            }
+        };
+        let report = match parse_report_json(&raw) {
+            Ok(r) => r,
+            Err(err) => {
+                eprintln!("error: {err}");
+                process::exit(1);
+            }
+        };
+        let computed = compute_fingerprint(&report);
+        let ok = verify_fingerprint(&report, opts.verify_expected.as_deref());
+        let pal = Palette::detect();
+        if ok {
+            println!(
+                "{} — Receipt {} matches snapshot integrity (SHA-256).",
+                pal.paint("1;32", "VERIFIED"),
+                computed.short_code
+            );
+            return;
+        } else {
+            eprintln!(
+                "{} — Snapshot does not match expected receipt (computed: {}).",
+                pal.paint("1;31", "MISMATCH"),
+                computed.short_code
+            );
+            process::exit(1);
+        }
     }
 
     if opts.elevate_hint {
@@ -448,11 +514,12 @@ fn main() {
         }
     };
 
-    let report = if opts.redact {
+    let base_report = if opts.redact {
         redact_report(&raw_report)
     } else {
         raw_report
     };
+    let report = attach_fingerprint(&base_report);
     let verdict = evaluate_verdict(&report);
 
     if let Some(fmt) = opts.export {
@@ -544,5 +611,23 @@ mod tests {
         let report = load_fixture_report("mint_thinkpad_t14").expect("fixture loads");
         let verdict = evaluate_verdict(&report);
         assert_eq!(verdict.zone, VerdictZone::Green);
+    }
+
+    #[test]
+    fn parses_verify_subcommand_and_wrapped_json() {
+        let opts =
+            parse_args(["verify", "report.json", "GAN-1234-5678-9ABC"]).expect("verify parses");
+        assert_eq!(opts.verify_path, Some(PathBuf::from("report.json")));
+        assert_eq!(opts.verify_expected.as_deref(), Some("GAN-1234-5678-9ABC"));
+
+        let report = attach_fingerprint(&load_fixture_report("mint_thinkpad_t14").unwrap());
+        let verdict = evaluate_verdict(&report);
+        let wrapped = serde_json::to_string(&CliOutput {
+            report: &report,
+            verdict: &verdict,
+        })
+        .unwrap();
+        let parsed = parse_report_json(&wrapped).expect("wrapped JSON parses");
+        assert!(verify_fingerprint(&parsed, None));
     }
 }

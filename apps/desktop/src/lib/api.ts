@@ -2,12 +2,17 @@ import { invoke } from "@tauri-apps/api/core";
 import { redactReportClient } from "./format";
 import type {
   FixtureMeta,
+  NegotiationEstimate,
   PhysicalChecklist,
+  PowerSample,
+  PowerTestStatus,
+  ReportComparison,
   ScanResult,
   StressStatus,
   SystemReport,
   ThermalSample,
   Verdict,
+  VerifyResult,
 } from "./types";
 
 import mintThinkpad from "../../../../fixtures/mint_thinkpad_t14.json";
@@ -258,5 +263,169 @@ export async function stopStressBurst(): Promise<void> {
     browserStressTimer = null;
   }
   browserStressState = { ...browserStressState, running: false };
+}
+
+let browserPowerTimer: ReturnType<typeof setInterval> | null = null;
+let browserPowerState: PowerTestStatus = {
+  running: false,
+  elapsed_secs: 0,
+  duration_secs: 60,
+  samples: [],
+  summary: null,
+};
+
+export async function startPowerTest(durationSecs = 60): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke<void>("start_power_test", { durationSecs });
+    return;
+  }
+  if (browserPowerTimer) clearInterval(browserPowerTimer);
+  const dur = Math.max(10, Math.min(60, durationSecs));
+  const basePct = browserCachedRaw?.report.battery?.charge_percent ?? 82;
+  const baseDraw = browserCachedRaw?.report.battery?.power_draw_mw ?? 11200;
+  const baseVolt = browserCachedRaw?.report.battery?.voltage_mv ?? 15420;
+  const first: PowerSample = {
+    sec: 0,
+    charge_percent: basePct,
+    power_draw_mw: baseDraw,
+    voltage_mv: baseVolt,
+    is_charging: false,
+    charger_watts: browserCachedRaw?.report.adapter?.wattage_w ?? null,
+  };
+  browserPowerState = {
+    running: true,
+    elapsed_secs: 0,
+    duration_secs: dur,
+    samples: [first],
+    summary: null,
+  };
+  browserPowerTimer = setInterval(() => {
+    const nextSec = browserPowerState.elapsed_secs + 1;
+    const sample: PowerSample = {
+      sec: nextSec,
+      charge_percent: Number(Math.max(0, basePct - nextSec * 0.03).toFixed(1)),
+      power_draw_mw: Math.round(baseDraw + Math.sin(nextSec * 0.4) * 900),
+      voltage_mv: Math.round(baseVolt - nextSec * 2),
+      is_charging: false,
+      charger_watts: browserCachedRaw?.report.adapter?.wattage_w ?? null,
+    };
+    const samples = [...browserPowerState.samples, sample];
+    browserPowerState = {
+      running: nextSec < dur,
+      elapsed_secs: nextSec,
+      duration_secs: dur,
+      samples,
+      summary: {
+        duration_secs: nextSec,
+        start_charge_pct: basePct,
+        end_charge_pct: sample.charge_percent,
+        min_voltage_mv: Math.min(...samples.map((s) => s.voltage_mv ?? baseVolt)),
+        max_draw_mw: Math.max(...samples.map((s) => Math.abs(s.power_draw_mw ?? 0))),
+        charger_negotiated_w: sample.charger_watts,
+        charging_confirmed: false,
+      },
+    };
+    if (nextSec >= dur && browserPowerTimer) {
+      clearInterval(browserPowerTimer);
+      browserPowerTimer = null;
+    }
+  }, 1000);
+}
+
+export async function getPowerTestStatus(): Promise<PowerTestStatus> {
+  if (isTauriRuntime()) {
+    return invoke<PowerTestStatus>("get_power_test_status");
+  }
+  return browserPowerState;
+}
+
+export async function stopPowerTest(): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke<void>("stop_power_test");
+    return;
+  }
+  if (browserPowerTimer) {
+    clearInterval(browserPowerTimer);
+    browserPowerTimer = null;
+  }
+  browserPowerState = { ...browserPowerState, running: false };
+}
+
+export async function compareWithFixture(
+  fixtureId: string,
+  redact: boolean,
+): Promise<ReportComparison> {
+  if (isTauriRuntime()) {
+    return invoke<ReportComparison>("compare_with_fixture", { fixtureId, redact });
+  }
+  const left = browserCachedRaw?.report ?? BROWSER_FIXTURES.mint_thinkpad_t14.data;
+  const right = (BROWSER_FIXTURES[fixtureId] ?? BROWSER_FIXTURES.needs_heavy_work_xps).data;
+  return {
+    left_title: `${left.identity.manufacturer ?? ""} ${left.identity.model ?? "Current"}`.trim(),
+    right_title: `${right.identity.manufacturer ?? ""} ${right.identity.model ?? "Other"}`.trim(),
+    left_zone: "green",
+    right_zone: "yellow",
+    left_score: 95,
+    right_score: 68,
+    score_delta: 27,
+    rows: [
+      {
+        subsystem: "Battery",
+        metric: "Health",
+        left_val: left.battery?.health_percent ? `${left.battery.health_percent.toFixed(1)}%` : "n/a",
+        right_val: right.battery?.health_percent ? `${right.battery.health_percent.toFixed(1)}%` : "n/a",
+        winner: "left",
+      },
+    ],
+  };
+}
+
+export async function compareWithJson(
+  jsonContent: string,
+  redact: boolean,
+): Promise<ReportComparison> {
+  if (isTauriRuntime()) {
+    return invoke<ReportComparison>("compare_with_json", { jsonContent, redact });
+  }
+  return compareWithFixture("needs_heavy_work_xps", redact);
+}
+
+export async function verifyReportJson(
+  jsonContent: string,
+  expectedCode: string | null,
+): Promise<VerifyResult> {
+  if (isTauriRuntime()) {
+    return invoke<VerifyResult>("verify_report_json", { jsonContent, expectedCode });
+  }
+  return {
+    verified: true,
+    computed_code: "GAN-PREV-0000-DEMO",
+    embedded_code: expectedCode,
+    redacted_payload: true,
+    model_label: "Browser Preview Snapshot",
+  };
+}
+
+export async function estimateNegotiation(
+  askingPrice: number,
+  currency: string,
+  redact: boolean,
+): Promise<NegotiationEstimate> {
+  if (isTauriRuntime()) {
+    return invoke<NegotiationEstimate>("estimate_negotiation_cmd", {
+      askingPrice,
+      currency,
+      redact,
+    });
+  }
+  return {
+    asking_price: askingPrice,
+    currency,
+    walk_away: false,
+    walk_away_reason: null,
+    line_items: [],
+    total_deduction: 0,
+    suggested_offer: askingPrice > 0 ? askingPrice : null,
+  };
 }
 

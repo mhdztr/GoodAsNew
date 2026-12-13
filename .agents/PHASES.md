@@ -2,7 +2,7 @@
 
 > **Rule:** Every iteration MUST check this file at start, work against the active phase, and update checkboxes + blockers + `.agents/CHANGELOG.md` before finishing.
 
-**Active Phase:** `Phase 11 — Planned (Track A: Meetup & Buyer Trust — Phases 0–10 + v1.1.0 Shipped)`
+**Active Phase:** `Phase 12 — Track B: Deeper Hardware & Scammer Traps (Phase 11 / Track A Complete)`
 
 ---
 
@@ -142,10 +142,10 @@
 ## Phase 11 — Track A: Meetup & Buyer Trust (`v1.2.0`)
 **Goal:** Deliver tamper-evident proof, side-by-side laptop comparison, offline repair-cost negotiation math, and live battery/charger testing. Detailed spec: `.agents/ROADMAP_V2.md` (Track A).
 
-- [ ] **A1. Side-by-Side Laptop Comparison (`Compare` Mode):** Implement `crates/core/src/compare.rs`, Tauri `compare_with_snapshot`, and desktop `CompareView.svelte` (load `.json` or sample fixture to compare battery, SSD, RAM, EDID, locks, and score delta)
-- [ ] **A2. Tamper-Evident Verification Fingerprint:** Implement canonical SHA-256 receipt code (`GAN-XXXX-XXXX-XXXX`) in `crates/core/src/fingerprint.rs`, print on PNG listing card / HTML / Markdown exports, and add `goodasnew verify` + in-app verifier
-- [ ] **A3. Offline Negotiation & Repair-Cost Calculator:** Implement `crates/core/src/negotiation.rs` mapping active findings to user-editable repair deductions + suggested counter-offer and copyable buyer message (blocks negotiation on hard dealbreakers)
-- [ ] **A4. Live 60s Battery Drain & USB-C PD Charger Test:** Add `HardwareProbe::probe_power()`, bounded 1 Hz power/voltage/wattage sampler commands, and `PowerDrainTester.svelte` catching voltage sag and fake/under-wattage chargers
+- [x] **A1. Side-by-Side Laptop Comparison (`Compare` Mode):** Implement `crates/core/src/compare.rs`, Tauri `compare_with_fixture`/`compare_with_json`, and desktop `CompareView.svelte` (load `.json` or sample fixture to compare battery, SSD, RAM, EDID, locks, and score delta)
+- [x] **A2. Tamper-Evident Verification Fingerprint:** Implement canonical SHA-256 receipt code (`GAN-XXXX-XXXX-XXXX`) in `crates/core/src/fingerprint.rs`, print on PNG listing card / HTML / Markdown exports, and add `goodasnew verify` + in-app verifier
+- [x] **A3. Offline Negotiation & Repair-Cost Calculator:** Implement `crates/core/src/negotiation.rs` mapping active findings to user-editable repair deductions + suggested counter-offer and copyable buyer message (blocks negotiation on hard dealbreakers)
+- [x] **A4. Live 60s Battery Drain & USB-C PD Charger Test:** Add `HardwareProbe::probe_power()`, bounded 1 Hz power/voltage/wattage sampler commands, and `PowerDrainTester.svelte` catching voltage sag and fake/under-wattage chargers
 
 ---
 

@@ -147,6 +147,13 @@
     onNotify("Copied CLI command");
   }
 
+  async function copyReceiptCode() {
+    const code = report.fingerprint?.short_code;
+    if (!code) return;
+    await navigator.clipboard?.writeText(code).catch(() => {});
+    onNotify(`Copied receipt ${code}`, true);
+  }
+
   function handleWindowClick() {
     if (exportOpen) exportOpen = false;
   }
@@ -194,6 +201,17 @@
         {#if report.identity.serial_number}
           <span>·</span>
           <span class="mono-telemetry">S/N {report.identity.serial_number}</span>
+        {/if}
+        {#if report.fingerprint?.short_code}
+          <span>·</span>
+          <button
+            type="button"
+            onclick={copyReceiptCode}
+            title="Copy SHA-256 verification receipt code"
+            class="mono-telemetry cursor-pointer text-[var(--text-muted)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
+          >
+            {report.fingerprint.short_code}
+          </button>
         {/if}
       </div>
 

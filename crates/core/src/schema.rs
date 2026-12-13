@@ -281,8 +281,29 @@ pub struct SecurityInfo {
     pub os_license_status: Option<String>,
 }
 
+/// Cryptographic tamper-evident verification fingerprint for a snapshot.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReportFingerprint {
+    pub algorithm: String,
+    pub short_code: String,
+    pub digest_hex: String,
+    pub redacted_payload: bool,
+}
+
+/// Live 60-second battery drain and USB-C PD charger sanity test result.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct PowerDrainResult {
+    pub duration_secs: u16,
+    pub start_charge_pct: Option<f32>,
+    pub end_charge_pct: Option<f32>,
+    pub min_voltage_mv: Option<u32>,
+    pub max_draw_mw: Option<i32>,
+    pub charger_negotiated_w: Option<u16>,
+    pub charging_confirmed: Option<bool>,
+}
+
 /// User-recorded results from interactive meetup hardware tests.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct PhysicalChecklist {
     pub dead_pixels_passed: Option<bool>,
     pub keyboard_passed: Option<bool>,
@@ -291,6 +312,8 @@ pub struct PhysicalChecklist {
     #[serde(default)]
     pub ports_checked: Vec<String>,
     pub notes: Option<String>,
+    #[serde(default)]
+    pub power_drain: Option<PowerDrainResult>,
 }
 
 /// Root hardware inspection payload matching `.agents/DATA_SCHEMA.md`.
@@ -324,6 +347,8 @@ pub struct SystemReport {
     pub security: SecurityInfo,
     #[serde(default)]
     pub physical_checklist: Option<PhysicalChecklist>,
+    #[serde(default)]
+    pub fingerprint: Option<ReportFingerprint>,
 }
 
 /// Single evaluated rule output from the Verdict Engine.
@@ -346,4 +371,58 @@ pub struct Verdict {
     pub summary: String,
     pub score: u8,
     pub findings: Vec<Finding>,
+}
+
+/// Editable repair-cost line item for offline price negotiation.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RepairLineItem {
+    pub finding_id: String,
+    pub label: String,
+    pub estimated_cost: f64,
+    pub enabled: bool,
+}
+
+/// Computed negotiation estimate from active hardware findings.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct NegotiationEstimate {
+    pub asking_price: f64,
+    pub currency: String,
+    pub walk_away: bool,
+    pub walk_away_reason: Option<String>,
+    pub line_items: Vec<RepairLineItem>,
+    pub total_deduction: f64,
+    pub suggested_offer: Option<f64>,
+}
+
+/// Winner designation for a single side-by-side comparison row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ComparisonWinner {
+    Left,
+    Right,
+    Tie,
+    Info,
+}
+
+/// Single subsystem comparison row between two laptops.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ComparisonRow {
+    pub subsystem: String,
+    pub metric: String,
+    pub left_val: String,
+    pub right_val: String,
+    pub winner: ComparisonWinner,
+}
+
+/// Side-by-side comparison summary of two `SystemReport` snapshots.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReportComparison {
+    pub left_title: String,
+    pub right_title: String,
+    pub left_zone: VerdictZone,
+    pub right_zone: VerdictZone,
+    pub left_score: u8,
+    pub right_score: u8,
+    pub score_delta: i16,
+    pub rows: Vec<ComparisonRow>,
 }

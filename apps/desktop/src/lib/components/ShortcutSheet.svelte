@@ -11,6 +11,7 @@
     { key: "1", label: "Overview verdict & telemetry" },
     { key: "2", label: "Deep dive subsystem dossier" },
     { key: "3", label: "Interactive meetup tests" },
+    { key: "4", label: "Compare snapshots & verify receipt" },
     { key: "/", label: "Search hardware metrics" },
     { key: "R", label: "Rescan hardware probes" },
     { key: "P", label: "Toggle privacy shield" },
