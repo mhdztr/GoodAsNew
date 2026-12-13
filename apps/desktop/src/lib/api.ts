@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { redactReportClient } from "./format";
 import type {
   FixtureMeta,
+  HistoryEntry,
   NegotiationEstimate,
   PhysicalChecklist,
   PowerSample,
@@ -502,5 +503,56 @@ export async function stopRamSweep(): Promise<void> {
     browserRamTimer = null;
   }
   browserRamState = { ...browserRamState, running: false };
+}
+
+let browserHistory: HistoryEntry[] = [];
+
+export async function saveToHistory(redact: boolean): Promise<HistoryEntry> {
+  if (isTauriRuntime()) {
+    return invoke<HistoryEntry>("save_to_history", { redact });
+  }
+  const rep = browserCachedRaw?.report ?? BROWSER_FIXTURES.mint_thinkpad_t14.data;
+  const entry: HistoryEntry = {
+    filename: `preview-${Date.now()}.json`,
+    collected_at: rep.collected_at,
+    model_label: `${rep.identity.manufacturer ?? ""} ${rep.identity.model ?? "Laptop"}`.trim(),
+    zone: "green",
+    score: 95,
+    receipt_code: "GAN-PREV-0000-DEMO",
+  };
+  browserHistory = [entry, ...browserHistory];
+  return entry;
+}
+
+export async function listHistory(): Promise<HistoryEntry[]> {
+  if (isTauriRuntime()) {
+    return invoke<HistoryEntry[]>("list_history");
+  }
+  return browserHistory;
+}
+
+export async function compareWithHistory(
+  filename: string,
+  redact: boolean,
+): Promise<ReportComparison> {
+  if (isTauriRuntime()) {
+    return invoke<ReportComparison>("compare_with_history", { filename, redact });
+  }
+  return compareWithFixture("needs_heavy_work_xps", redact);
+}
+
+export async function deleteHistoryEntry(filename: string): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke<void>("delete_history_entry", { filename });
+    return;
+  }
+  browserHistory = browserHistory.filter((h) => h.filename !== filename);
+}
+
+export async function exportHistoryCsv(): Promise<string> {
+  if (isTauriRuntime()) {
+    return invoke<string>("export_history_csv");
+  }
+  return "timestamp,model,serial,cpu,ram_gb,ram_slots,storage_gb,ssd_life_pct,battery_pct,battery_cycles,ownership_lock,verdict_zone,score,receipt_code\n";
 }
 

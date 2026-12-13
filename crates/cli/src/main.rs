@@ -4,7 +4,8 @@ use std::process;
 
 use goodasnew_core::{
     FindingSeverity, HardwareProbe, SystemReport, Verdict, VerdictZone, attach_fingerprint,
-    compute_fingerprint, evaluate_verdict, export_html, export_markdown, redact_report,
+    compare_reports, compute_fingerprint, evaluate_verdict, export_comparison_html,
+    export_comparison_markdown, export_html, export_inventory_csv, export_markdown, redact_report,
     verify_fingerprint,
 };
 use serde::{Deserialize, Serialize};
@@ -46,6 +47,9 @@ struct CliOptions {
     show_help: bool,
     verify_path: Option<PathBuf>,
     verify_expected: Option<String>,
+    diff_paths: Option<(PathBuf, PathBuf)>,
+    export_csv_dir: Option<PathBuf>,
+    save_log_dir: Option<PathBuf>,
 }
 
 impl Default for CliOptions {
@@ -61,6 +65,9 @@ impl Default for CliOptions {
             show_help: false,
             verify_path: None,
             verify_expected: None,
+            diff_paths: None,
+            export_csv_dir: None,
+            save_log_dir: None,
         }
     }
 }
@@ -83,6 +90,27 @@ where
                     .ok_or_else(|| "verify requires a JSON report path".to_string())?;
                 opts.verify_path = Some(PathBuf::from(path));
                 opts.verify_expected = iter.next();
+            }
+            "diff" => {
+                let left = iter
+                    .next()
+                    .ok_or_else(|| "diff requires <before.json> <after.json>".to_string())?;
+                let right = iter
+                    .next()
+                    .ok_or_else(|| "diff requires <before.json> <after.json>".to_string())?;
+                opts.diff_paths = Some((PathBuf::from(left), PathBuf::from(right)));
+            }
+            "export-csv" => {
+                let dir = iter
+                    .next()
+                    .ok_or_else(|| "export-csv requires a folder of JSON snapshots".to_string())?;
+                opts.export_csv_dir = Some(PathBuf::from(dir));
+            }
+            "--save-log" => {
+                let dir = iter
+                    .next()
+                    .ok_or_else(|| "--save-log requires a destination directory".to_string())?;
+                opts.save_log_dir = Some(PathBuf::from(dir));
             }
             "--concise" => opts.mode = OutputMode::Concise,
             "--full" => opts.mode = OutputMode::Full,
@@ -438,14 +466,15 @@ fn main() {
     if opts.show_help {
         println!(
             "GoodAsNew {} — portable second-hand laptop inspector\n\n\
-             Usage:\n  goodasnew [OPTIONS]\n  goodasnew verify <REPORT.JSON> [RECEIPT_CODE]\n\n\
+             Usage:\n  goodasnew [OPTIONS]\n  goodasnew verify <REPORT.JSON> [RECEIPT_CODE]\n  goodasnew diff <BEFORE.JSON> <AFTER.JSON> [--export html|md|json] [-o PATH]\n  goodasnew export-csv <LOG_DIR> [-o inventory.csv]\n\n\
              Options:\n  \
                --concise             Show 10-second Verdict & health snapshot (default)\n  \
                --full                Include full hardware Deep Dive breakdown\n  \
                --json                Emit machine-readable JSON report + verdict\n  \
                --fixture <NAME|PATH> Load a JSON fixture instead of probing live hardware\n  \
                --export <html|md|json> Export report in given format\n  \
-               -o, --output <PATH>   Write --export output to file instead of stdout\n  \
+               -o, --output <PATH>   Write --export / diff / export-csv output to file\n  \
+               --save-log <DIR>      Opt-in save JSON snapshot into local inspection folder\n  \
                --no-redact           Disable Privacy Shield masking (exposes serials/MACs)\n  \
                --elevate-hint        Show command for Tier-2 elevated hardware scan\n  \
                -V, --version         Print version\n  \
@@ -490,6 +519,76 @@ fn main() {
         }
     }
 
+    if let Some((left_path, right_path)) = &opts.diff_paths {
+        let read_one = |p: &PathBuf| -> SystemReport {
+            let raw = match std::fs::read_to_string(p) {
+                Ok(s) => s,
+                Err(err) => {
+                    eprintln!("error reading '{}': {err}", p.display());
+                    process::exit(1);
+                }
+            };
+            match parse_report_json(&raw) {
+                Ok(r) => r,
+                Err(err) => {
+                    eprintln!("error parsing '{}': {err}", p.display());
+                    process::exit(1);
+                }
+            }
+        };
+        let left = read_one(left_path);
+        let right = read_one(right_path);
+        let cmp = compare_reports(&left, &right);
+        let rendered = match opts.export {
+            Some(ExportFormat::Html) => export_comparison_html(&cmp),
+            Some(ExportFormat::Json) => serde_json::to_string_pretty(&cmp).unwrap_or_default(),
+            Some(ExportFormat::Md) | None => export_comparison_markdown(&cmp),
+        };
+        if let Some(path) = &opts.output_path {
+            if let Err(err) = std::fs::write(path, rendered) {
+                eprintln!("error writing '{}': {err}", path.display());
+                process::exit(1);
+            }
+            println!("Wrote {}", path.display());
+        } else {
+            println!("{rendered}");
+        }
+        return;
+    }
+
+    if let Some(dir) = &opts.export_csv_dir {
+        let entries = match std::fs::read_dir(dir) {
+            Ok(rd) => rd,
+            Err(err) => {
+                eprintln!("error reading directory '{}': {err}", dir.display());
+                process::exit(1);
+            }
+        };
+        let mut batch = Vec::new();
+        for entry in entries.filter_map(Result::ok) {
+            let path = entry.path();
+            if path.extension().and_then(|e| e.to_str()) == Some("json")
+                && let Ok(raw) = std::fs::read_to_string(&path)
+                && let Ok(rep) = parse_report_json(&raw)
+            {
+                let v = evaluate_verdict(&rep);
+                batch.push((rep, v));
+            }
+        }
+        batch.sort_by(|a, b| a.0.collected_at.cmp(&b.0.collected_at));
+        let csv = export_inventory_csv(&batch);
+        if let Some(path) = &opts.output_path {
+            if let Err(err) = std::fs::write(path, csv) {
+                eprintln!("error writing '{}': {err}", path.display());
+                process::exit(1);
+            }
+            println!("Wrote {} ({} entries)", path.display(), batch.len());
+        } else {
+            print!("{csv}");
+        }
+        return;
+    }
+
     if opts.elevate_hint {
         print_elevate_hint();
         return;
@@ -521,6 +620,47 @@ fn main() {
     };
     let report = attach_fingerprint(&base_report);
     let verdict = evaluate_verdict(&report);
+
+    if let Some(log_dir) = &opts.save_log_dir {
+        if let Err(err) = std::fs::create_dir_all(log_dir) {
+            eprintln!("error creating log dir '{}': {err}", log_dir.display());
+            process::exit(1);
+        }
+        let slug = report
+            .identity
+            .model
+            .as_deref()
+            .unwrap_or("laptop")
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() {
+                    c.to_ascii_lowercase()
+                } else {
+                    '-'
+                }
+            })
+            .collect::<String>();
+        let receipt = report
+            .fingerprint
+            .as_ref()
+            .map(|f| f.short_code.as_str())
+            .unwrap_or("snap");
+        let file = log_dir.join(format!("{slug}-{receipt}.json"));
+        let payload = CliOutput {
+            report: &report,
+            verdict: &verdict,
+        };
+        match serde_json::to_string_pretty(&payload)
+            .map_err(|e| e.to_string())
+            .and_then(|j| std::fs::write(&file, j).map_err(|e| e.to_string()))
+        {
+            Ok(()) => eprintln!("Saved log snapshot: {}", file.display()),
+            Err(err) => {
+                eprintln!("error saving log snapshot: {err}");
+                process::exit(1);
+            }
+        }
+    }
 
     if let Some(fmt) = opts.export {
         let rendered = match fmt {
@@ -629,5 +769,24 @@ mod tests {
         .unwrap();
         let parsed = parse_report_json(&wrapped).expect("wrapped JSON parses");
         assert!(verify_fingerprint(&parsed, None));
+    }
+
+    #[test]
+    fn parses_diff_and_export_csv_subcommands() {
+        let diff_opts = parse_args(["diff", "before.json", "after.json", "--export", "html"])
+            .expect("diff parses");
+        assert_eq!(
+            diff_opts.diff_paths,
+            Some((PathBuf::from("before.json"), PathBuf::from("after.json")))
+        );
+        assert_eq!(diff_opts.export, Some(ExportFormat::Html));
+
+        let csv_opts =
+            parse_args(["export-csv", "./inspections", "-o", "inv.csv"]).expect("csv parses");
+        assert_eq!(
+            csv_opts.export_csv_dir,
+            Some(PathBuf::from("./inspections"))
+        );
+        assert_eq!(csv_opts.output_path, Some(PathBuf::from("inv.csv")));
     }
 }

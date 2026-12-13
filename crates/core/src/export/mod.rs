@@ -1,8 +1,10 @@
-//! Offline report exporters (Markdown and self-contained HTML).
+//! Offline report exporters (Markdown, self-contained HTML, and RFC-4180 inventory CSV).
 
+pub mod csv;
 pub mod html;
 pub mod markdown;
 
+pub use csv::{export_comparison_html, export_comparison_markdown, export_inventory_csv};
 pub use html::export_html;
 pub use markdown::export_markdown;
 

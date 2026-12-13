@@ -11,7 +11,10 @@ pub mod schema;
 pub mod verdict;
 
 pub use compare::compare_reports;
-pub use export::{export_html, export_markdown};
+pub use export::{
+    export_comparison_html, export_comparison_markdown, export_html, export_inventory_csv,
+    export_markdown,
+};
 pub use fingerprint::{attach_fingerprint, compute_fingerprint, verify_fingerprint};
 pub use negotiation::estimate_negotiation;
 pub use parsers::ata_smart::decode_ata_smart_data;

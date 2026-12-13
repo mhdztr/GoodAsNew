@@ -6,9 +6,9 @@ use std::time::{Duration, Instant};
 
 use goodasnew_core::{
     HardwareProbe, NegotiationEstimate, PhysicalChecklist, PowerDrainResult, PrivilegeTier,
-    RamSweepResult, ReportComparison, SystemReport, Verdict, attach_fingerprint, compare_reports,
-    compute_fingerprint, estimate_negotiation, evaluate_verdict, export_html, export_markdown,
-    redact_report, verify_fingerprint,
+    RamSweepResult, ReportComparison, SystemReport, Verdict, VerdictZone, attach_fingerprint,
+    compare_reports, compute_fingerprint, estimate_negotiation, evaluate_verdict, export_html,
+    export_inventory_csv, export_markdown, redact_report, verify_fingerprint,
 };
 use serde::{Deserialize, Serialize};
 use tauri::State;
@@ -142,6 +142,17 @@ impl Default for RamSweepInner {
             cancel: Arc::new(AtomicBool::new(false)),
         }
     }
+}
+
+/// Summary row for a single opt-in saved inspection snapshot.
+#[derive(Debug, Clone, Serialize)]
+pub struct HistoryEntry {
+    pub filename: String,
+    pub collected_at: String,
+    pub model_label: String,
+    pub zone: VerdictZone,
+    pub score: u8,
+    pub receipt_code: Option<String>,
 }
 
 /// Cached raw inspection report, thermal stress state, power drain test, and RAM sweep state.
@@ -1172,6 +1183,186 @@ fn stop_ram_sweep(state: State<'_, AppState>) -> Result<(), String> {
     Ok(())
 }
 
+fn history_dir() -> PathBuf {
+    if let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {
+        return PathBuf::from(home).join("GoodAsNew-Inspections");
+    }
+    PathBuf::from("goodasnew-inspections")
+}
+
+fn safe_history_path(filename: &str) -> Result<PathBuf, String> {
+    if filename.is_empty()
+        || filename.contains('/')
+        || filename.contains('\\')
+        || filename.contains("..")
+        || !filename.ends_with(".json")
+    {
+        return Err("invalid history filename".to_string());
+    }
+    Ok(history_dir().join(filename))
+}
+
+fn format_model_label(report: &SystemReport) -> String {
+    match (&report.identity.manufacturer, &report.identity.model) {
+        (Some(mfr), Some(mdl))
+            if !mdl
+                .to_ascii_lowercase()
+                .starts_with(&mfr.to_ascii_lowercase()) =>
+        {
+            format!("{mfr} {mdl}")
+        }
+        (_, Some(mdl)) => mdl.clone(),
+        (Some(mfr), None) => mfr.clone(),
+        _ => "Unknown laptop".to_string(),
+    }
+}
+
+#[tauri::command]
+fn save_to_history(redact: bool, state: State<'_, AppState>) -> Result<HistoryEntry, String> {
+    let guard = state
+        .last_raw_report
+        .lock()
+        .map_err(|_| "state lock poisoned".to_string())?;
+    let raw = guard
+        .as_ref()
+        .ok_or_else(|| "no scan report loaded yet".to_string())?;
+    let base = if redact {
+        redact_report(raw)
+    } else {
+        raw.clone()
+    };
+    let report = attach_fingerprint(&base);
+    let verdict = evaluate_verdict(&report);
+
+    let dir = history_dir();
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("failed creating inspection folder '{}': {e}", dir.display()))?;
+
+    let model_label = format_model_label(&report);
+    let slug: String = model_label
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() {
+                c.to_ascii_lowercase()
+            } else {
+                '-'
+            }
+        })
+        .collect::<String>()
+        .trim_matches('-')
+        .to_string();
+    let receipt = report
+        .fingerprint
+        .as_ref()
+        .map(|f| f.short_code.clone())
+        .unwrap_or_else(|| "SNAP".to_string());
+    let filename = format!(
+        "{}-{}.json",
+        if slug.is_empty() { "laptop" } else { &slug },
+        receipt
+    );
+    let path = safe_history_path(&filename)?;
+
+    let payload = serde_json::to_string_pretty(&serde_json::json!({
+        "report": report,
+        "verdict": verdict,
+    }))
+    .map_err(|e| format!("serialization failed: {e}"))?;
+    std::fs::write(&path, payload).map_err(|e| format!("failed writing snapshot: {e}"))?;
+
+    Ok(HistoryEntry {
+        filename,
+        collected_at: report.collected_at,
+        model_label,
+        zone: verdict.zone,
+        score: verdict.score,
+        receipt_code: report.fingerprint.map(|f| f.short_code),
+    })
+}
+
+#[tauri::command]
+fn list_history() -> Result<Vec<HistoryEntry>, String> {
+    let dir = history_dir();
+    if !dir.exists() {
+        return Ok(Vec::new());
+    }
+    let entries =
+        std::fs::read_dir(&dir).map_err(|e| format!("failed reading inspection folder: {e}"))?;
+    let mut out = Vec::new();
+    for entry in entries.filter_map(Result::ok) {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("json") {
+            continue;
+        }
+        let Some(filename) = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .map(str::to_string)
+        else {
+            continue;
+        };
+        if let Ok(raw) = std::fs::read_to_string(&path)
+            && let Ok(report) = parse_report_json(&raw)
+        {
+            let verdict = evaluate_verdict(&report);
+            out.push(HistoryEntry {
+                filename,
+                collected_at: report.collected_at.clone(),
+                model_label: format_model_label(&report),
+                zone: verdict.zone,
+                score: verdict.score,
+                receipt_code: report.fingerprint.map(|f| f.short_code),
+            });
+        }
+    }
+    out.sort_by(|a, b| b.collected_at.cmp(&a.collected_at));
+    Ok(out)
+}
+
+#[tauri::command]
+fn compare_with_history(
+    filename: String,
+    redact: bool,
+    state: State<'_, AppState>,
+) -> Result<ReportComparison, String> {
+    let path = safe_history_path(&filename)?;
+    let raw_json = std::fs::read_to_string(&path)
+        .map_err(|e| format!("failed reading saved snapshot: {e}"))?;
+    compare_with_json(raw_json, redact, state)
+}
+
+#[tauri::command]
+fn delete_history_entry(filename: String) -> Result<(), String> {
+    let path = safe_history_path(&filename)?;
+    if path.exists() {
+        std::fs::remove_file(&path).map_err(|e| format!("failed deleting snapshot: {e}"))?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn export_history_csv() -> Result<String, String> {
+    let dir = history_dir();
+    if !dir.exists() {
+        return Ok(export_inventory_csv(&[]));
+    }
+    let entries =
+        std::fs::read_dir(&dir).map_err(|e| format!("failed reading inspection folder: {e}"))?;
+    let mut batch = Vec::new();
+    for entry in entries.filter_map(Result::ok) {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) == Some("json")
+            && let Ok(raw) = std::fs::read_to_string(&path)
+            && let Ok(rep) = parse_report_json(&raw)
+        {
+            let v = evaluate_verdict(&rep);
+            batch.push((rep, v));
+        }
+    }
+    batch.sort_by(|a, b| a.0.collected_at.cmp(&b.0.collected_at));
+    Ok(export_inventory_csv(&batch))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -1194,8 +1385,13 @@ pub fn run() {
             stop_ram_sweep,
             compare_with_fixture,
             compare_with_json,
+            compare_with_history,
             verify_report_json,
             estimate_negotiation_cmd,
+            save_to_history,
+            list_history,
+            delete_history_entry,
+            export_history_csv,
             export_text_report,
             get_elevate_command,
         ])

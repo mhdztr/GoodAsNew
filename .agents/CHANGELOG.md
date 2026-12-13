@@ -7,6 +7,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ## [Unreleased]
 
+### Added (2026-12-13 — Phase 13 / Track C: Flipper, Refurbisher & Power-User Workflow)
+- **C1. Opt-In Local Inspection Log & RFC-4180 Inventory CSV Export:** Added `crates/core/src/export/csv.rs` (`export_inventory_csv`), opt-in desktop commands (`save_to_history`, `list_history`, `compare_with_history`, `delete_history_entry`, `export_history_csv`) saving to `~/GoodAsNew-Inspections/` only on explicit user action, CLI `--save-log <DIR>` and `goodasnew export-csv <DIR>`, and the **Saved inspection log** panel inside `CompareView.svelte`.
+- **C2. CLI Diff & Refurbishment Proof (`goodasnew diff`):** Added `export_comparison_markdown` and `export_comparison_html` in `crates/core/src/export/csv.rs` and `goodasnew diff <before.json> <after.json> [--export md|html|json] [-o PATH]` in `crates/cli/src/main.rs`.
+- **C3. Multi-OS USB Portable Kit (`GoodAsNew-USB-Kit-<tag>.zip`):** Added `Assemble Multi-OS USB Portable Kit` to `.github/workflows/release.yml`, packaging Windows, macOS, and Linux desktop + CLI binaries alongside `reports/` and `START_HERE.txt`, automatically hashed in `SHA256SUMS.txt`.
+
 ### Added (2026-12-13 — Phase 12 / Track B: Deeper Hardware & Scammer Traps)
 - **B1. Native Linux SATA SMART (`SG_IO`) & Shared ATA Parser:** Implemented zero-unsafe 512-byte ATA SMART decoder in `crates/core/src/parsers/ata_smart.rs` and raw Linux `SG_IO` (`0x2285`) SAT ATA PASS-THROUGH(16) `SMART READ DATA` (`0xB0/0xD0`) in `crates/probe-linux/src/storage.rs` (zero `smartctl` dependency; gracefully reports `LockedMetric` on `EACCES`).
 - **B2. Display Motion / Refresh Rate & Touchscreen Digitizer Testers:** Built `DisplayMotionModal.svelte` (live `requestAnimationFrame` Hz + frame-jitter readout + high-contrast dual-speed bars) and `TouchscreenModal.svelte` (`12x8` Pointer Events drag-grid dead-zone detector), persisting `display_measured_hz` and `touchscreen_passed` in `PhysicalChecklist` and Markdown/HTML exports.

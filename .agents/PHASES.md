@@ -2,7 +2,7 @@
 
 > **Rule:** Every iteration MUST check this file at start, work against the active phase, and update checkboxes + blockers + `.agents/CHANGELOG.md` before finishing.
 
-**Active Phase:** `Phase 13 — Track C: Flipper, Refurbisher & Power-User Workflow (Phase 12 / Track B Complete)`
+**Active Phase:** `All Phases 0–13 Complete (Tracks A, B & C Implemented — Ready for v1.4.0 Release)`
 
 ---
 
@@ -163,6 +163,6 @@
 ## Phase 13 — Track C: Flipper, Refurbisher & Power-User Workflow (`v1.4.0`)
 **Goal:** Streamline multi-laptop testing, before/after refurbishment proof, and single-USB cross-OS portability. Detailed spec: `.agents/ROADMAP_V2.md` (Track C).
 
-- [ ] **C1. Opt-In Local Inspection History & Batch CSV Export:** Implement `crates/core/src/export/csv.rs`, opt-in local snapshot saving, desktop History view, and 1-click inventory CSV export
-- [ ] **C2. CLI Diff & Refurbishment Proof (`goodasnew diff`):** Add `goodasnew diff before.json after.json [--export md|html|json]` generating clean before/after refurbishment proof reports
-- [ ] **C3. Multi-OS USB Portable Kit (`GoodAsNew-USB-Kit.zip`):** Add `package-usb-kit` step to `.github/workflows/release.yml` bundling Windows, macOS, and Linux binaries + `reports/` + `START_HERE.txt` into one checksummed release zip
+- [x] **C1. Opt-In Local Inspection History & Batch CSV Export:** Implemented `crates/core/src/export/csv.rs` (`export_inventory_csv`), opt-in `save_to_history`/`list_history`/`compare_with_history`/`delete_history_entry`/`export_history_csv` Tauri commands, CLI `--save-log <DIR>` + `export-csv <DIR>`, and the Saved inspection log panel in `CompareView.svelte`
+- [x] **C2. CLI Diff & Refurbishment Proof (`goodasnew diff`):** Added `export_comparison_markdown`/`export_comparison_html` in `crates/core` and `goodasnew diff <before.json> <after.json> [--export md|html|json] [-o proof.html]` in `crates/cli`
+- [x] **C3. Multi-OS USB Portable Kit (`GoodAsNew-USB-Kit.zip`):** Added `Assemble Multi-OS USB Portable Kit` step in `.github/workflows/release.yml` bundling Windows, macOS, and Linux binaries + `reports/` + `START_HERE.txt` into one checksummed release zip

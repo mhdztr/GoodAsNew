@@ -108,6 +108,34 @@ jobs:
           path: dist-all
           merge-multiple: true
 
+      - name: Assemble Multi-OS USB Portable Kit
+        run: |
+          TAG="${GITHUB_REF_NAME:-release}"
+          KIT="usb-kit/GoodAsNew-USB-Kit-${TAG}"
+          mkdir -p "${KIT}/Windows" "${KIT}/macOS" "${KIT}/Linux" "${KIT}/reports"
+
+          cp dist-all/GoodAsNew-portable-windows-x64.exe "${KIT}/Windows/GoodAsNew.exe" 2>/dev/null || true
+          cp dist-all/goodasnew-cli-windows-x64.exe "${KIT}/Windows/goodasnew.exe" 2>/dev/null || true
+          cp dist-all/*.dmg "${KIT}/macOS/" 2>/dev/null || true
+          tar -xzf dist-all/goodasnew-cli-macos-universal.tar.gz -C "${KIT}/macOS/" 2>/dev/null || true
+          tar -xzf dist-all/goodasnew-linux-x64.tar.gz -C "${KIT}/Linux/" 2>/dev/null || true
+
+          cat > "${KIT}/START_HERE.txt" <<'EOF'
+          GoodAsNew — Portable Multi-OS Laptop Inspection USB Kit
+          =======================================================
+
+          100% offline. Zero telemetry. Nothing is installed unless you choose to save a report.
+
+          - Windows: Open Windows\GoodAsNew.exe (or run Windows\goodasnew.exe in Terminal)
+          - macOS:   Open the .dmg inside macOS\ (or run ./macOS/goodasnew in Terminal)
+          - Linux:   Run ./Linux/goodasnew-desktop (or ./Linux/goodasnew in Terminal)
+
+          Tip: Save exported JSON/HTML/PNG meetup dossiers into the reports/ folder on this USB stick.
+          Verify any report offline with: goodasnew verify reports/<file>.json
+          EOF
+
+          (cd usb-kit && zip -rq "../dist-all/GoodAsNew-USB-Kit-${TAG}.zip" "GoodAsNew-USB-Kit-${TAG}")
+
       - name: Generate SHA256SUMS
         working-directory: dist-all
         run: sha256sum * > SHA256SUMS.txt

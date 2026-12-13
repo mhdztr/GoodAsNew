@@ -379,3 +379,12 @@ export interface VerifyResult {
   model_label: string;
 }
 
+export interface HistoryEntry {
+  filename: string;
+  collected_at: string;
+  model_label: string;
+  zone: VerdictZone;
+  score: number;
+  receipt_code: string | null;
+}
+
