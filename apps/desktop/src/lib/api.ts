@@ -6,6 +6,7 @@ import type {
   PhysicalChecklist,
   PowerSample,
   PowerTestStatus,
+  RamSweepStatus,
   ReportComparison,
   ScanResult,
   StressStatus,
@@ -427,5 +428,79 @@ export async function estimateNegotiation(
     total_deduction: 0,
     suggested_offer: askingPrice > 0 ? askingPrice : null,
   };
+}
+
+let browserRamTimer: ReturnType<typeof setInterval> | null = null;
+let browserRamState: RamSweepStatus = {
+  running: false,
+  pass: 0,
+  total_passes: 3,
+  progress_pct: 0,
+  bytes_tested: 0,
+  bit_errors: 0,
+  result: null,
+};
+
+export async function startRamSweep(sizeMib = 128): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke<void>("start_ram_sweep", { sizeMib });
+    return;
+  }
+  if (browserRamTimer) clearInterval(browserRamTimer);
+  const bytes = Math.max(32, Math.min(256, sizeMib)) * 1024 * 1024;
+  let pct = 0;
+  browserRamState = {
+    running: true,
+    pass: 1,
+    total_passes: 3,
+    progress_pct: 5,
+    bytes_tested: bytes,
+    bit_errors: 0,
+    result: null,
+  };
+  browserRamTimer = setInterval(() => {
+    pct = Math.min(100, pct + 20);
+    const pass = pct < 34 ? 1 : pct < 67 ? 2 : 3;
+    const done = pct >= 100;
+    browserRamState = {
+      running: !done,
+      pass,
+      total_passes: 3,
+      progress_pct: pct,
+      bytes_tested: bytes,
+      bit_errors: 0,
+      result: done
+        ? {
+            bytes_tested: bytes,
+            passes_completed: 3,
+            bit_errors: 0,
+            duration_ms: 1500,
+          }
+        : null,
+    };
+    if (done && browserRamTimer) {
+      clearInterval(browserRamTimer);
+      browserRamTimer = null;
+    }
+  }, 300);
+}
+
+export async function getRamSweepStatus(): Promise<RamSweepStatus> {
+  if (isTauriRuntime()) {
+    return invoke<RamSweepStatus>("get_ram_sweep_status");
+  }
+  return browserRamState;
+}
+
+export async function stopRamSweep(): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke<void>("stop_ram_sweep");
+    return;
+  }
+  if (browserRamTimer) {
+    clearInterval(browserRamTimer);
+    browserRamTimer = null;
+  }
+  browserRamState = { ...browserRamState, running: false };
 }
 

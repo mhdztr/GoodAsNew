@@ -27,6 +27,7 @@ pub fn probe_system_profiler() -> ProfilerParsed {
             "SPSerialATADataType",
             "SPMemoryDataType",
             "SPAirPortDataType",
+            "SPBluetoothDataType",
             "-json",
         ])
         .output()
@@ -201,6 +202,40 @@ pub fn parse_system_profiler_json(raw: &str) -> ProfilerParsed {
         }
         if let Some(mac) = str_field(iface, "spairport_wireless_mac_address") {
             out.network.mac_addresses.push(mac);
+        }
+        if let Some(cur_net) = iface.get("spairport_current_network_information") {
+            if let Some(sig) = str_field(cur_net, "spairport_signal_noise") {
+                // Format: "-54 dBm / -92 dBm"
+                if let Some(rssi) = sig
+                    .split_whitespace()
+                    .next()
+                    .and_then(|tok| tok.parse::<i32>().ok())
+                    .filter(|&v| (-110..=-10).contains(&v))
+                {
+                    out.network.wifi_rssi_dbm = Some(rssi);
+                }
+            }
+            if let Some(rate) = cur_net
+                .get("spairport_network_rate")
+                .and_then(|v| v.as_u64().or_else(|| v.as_str()?.parse().ok()))
+            {
+                out.network.wifi_link_speed_mbps = u32::try_from(rate).ok();
+            }
+        }
+    }
+
+    if let Some(bt) = root
+        .get("SPBluetoothDataType")
+        .and_then(|v| v.as_array())
+        .and_then(|a| a.first())
+        && let Some(ctrl) = bt.get("controller_properties")
+        && let Some(state) = str_field(ctrl, "controller_state")
+    {
+        let lower = state.to_ascii_lowercase();
+        if lower.contains("on") {
+            out.network.bluetooth_healthy = Some(true);
+        } else if lower.contains("off") {
+            out.network.bluetooth_healthy = Some(false);
         }
     }
 

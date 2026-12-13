@@ -49,6 +49,8 @@ pub fn probe_storage(locked: &mut Vec<LockedMetric>) -> Vec<StorageDrive> {
         let tier1_temp = read_hwmon_temp(&dev_dir);
         let smart = if protocol == "nvme" {
             probe_nvme_smart(&dev_name, tier1_temp, locked)
+        } else if protocol == "sata" {
+            probe_sata_smart(&dev_name, tier1_temp, locked)
         } else {
             tier1_temp.map(|t| SmartHealth {
                 temperature_c: Some(t),
@@ -235,6 +237,143 @@ fn read_nvme_smart_ioctl(_ctrl_path: &str) -> std::io::Result<SmartHealth> {
     Err(std::io::Error::new(
         std::io::ErrorKind::Unsupported,
         "NVMe Linux ioctl only available on Linux",
+    ))
+}
+
+fn probe_sata_smart(
+    block_name: &str,
+    tier1_temp: Option<i16>,
+    locked: &mut Vec<LockedMetric>,
+) -> Option<SmartHealth> {
+    let dev_path = format!("/dev/{block_name}");
+    match read_sata_smart_sgio(&dev_path) {
+        Ok(Some(mut smart)) => {
+            if smart.temperature_c.is_none() {
+                smart.temperature_c = tier1_temp;
+            }
+            Some(smart)
+        }
+        Ok(None) => tier1_temp.map(|t| SmartHealth {
+            temperature_c: Some(t),
+            ..Default::default()
+        }),
+        Err(err) => {
+            if err.kind() == std::io::ErrorKind::PermissionDenied {
+                locked.push(LockedMetric {
+                    field_path: format!("storage.{block_name}.smart"),
+                    reason: format!("SATA SMART SG_IO on {dev_path} requires root privileges"),
+                    requires_elevation: true,
+                });
+            }
+            tier1_temp.map(|t| SmartHealth {
+                temperature_c: Some(t),
+                ..Default::default()
+            })
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn read_sata_smart_sgio(dev_path: &str) -> std::io::Result<Option<SmartHealth>> {
+    use std::os::unix::io::AsRawFd;
+
+    use goodasnew_core::decode_ata_smart_data;
+
+    #[repr(C)]
+    struct SgIoHdr {
+        interface_id: i32,
+        dxfer_direction: i32,
+        cmd_len: u8,
+        mx_sb_len: u8,
+        iovec_count: u16,
+        dxfer_len: u32,
+        dxferp: *mut u8,
+        cmdp: *mut u8,
+        sbp: *mut u8,
+        timeout: u32,
+        flags: u32,
+        pack_id: i32,
+        usr_ptr: *mut std::ffi::c_void,
+        status: u8,
+        masked_status: u8,
+        msg_status: u8,
+        sb_len_wr: u8,
+        host_status: u16,
+        driver_status: u16,
+        resid: i32,
+        duration: u32,
+        info: u32,
+    }
+
+    const SG_IO: libc::Ioctl = 0x2285 as libc::Ioctl;
+    const SG_DXFER_FROM_DEV: i32 = -3;
+
+    let file = fs::File::open(dev_path)?;
+    let mut data_buf = [0u8; 512];
+    let mut sense_buf = [0u8; 32];
+
+    // SAT ATA PASS-THROUGH (16): opcode 0x85, PIO Data-In (4 << 1), T_DIR=1, BYT_BLOK=1, T_LENGTH=2
+    // ATA SMART READ DATA: Features=0xD0, LBA_Mid=0x4F, LBA_High=0xC2, Command=0xB0
+    let mut cdb: [u8; 16] = [
+        0x85,   // ATA PASS-THROUGH (16)
+        4 << 1, // PIO Data-In
+        0x0E,   // T_DIR=1 (from dev), BYT_BLOK=1, T_LENGTH=2 (sector count)
+        0x00,
+        0xD0, // SMART READ DATA feature
+        0x00,
+        0x01, // 1 sector (512 bytes)
+        0x00,
+        0x00,
+        0x00,
+        0x4F, // SMART signature low
+        0x00,
+        0xC2, // SMART signature high
+        0x00,
+        0xB0, // ATA SMART command
+        0x00,
+    ];
+
+    let mut hdr = SgIoHdr {
+        interface_id: i32::from(b'S'),
+        dxfer_direction: SG_DXFER_FROM_DEV,
+        cmd_len: 16,
+        mx_sb_len: 32,
+        iovec_count: 0,
+        dxfer_len: 512,
+        dxferp: data_buf.as_mut_ptr(),
+        cmdp: cdb.as_mut_ptr(),
+        sbp: sense_buf.as_mut_ptr(),
+        timeout: 3000,
+        flags: 0,
+        pack_id: 0,
+        usr_ptr: std::ptr::null_mut(),
+        status: 0,
+        masked_status: 0,
+        msg_status: 0,
+        sb_len_wr: 0,
+        host_status: 0,
+        driver_status: 0,
+        resid: 0,
+        duration: 0,
+        info: 0,
+    };
+
+    let ret = unsafe { libc::ioctl(file.as_raw_fd(), SG_IO, &mut hdr) };
+    if ret != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    if hdr.status != 0 && hdr.status != 2 {
+        return Ok(None);
+    }
+
+    Ok(decode_ata_smart_data(&data_buf))
+}
+
+#[cfg(not(target_os = "linux"))]
+fn read_sata_smart_sgio(_dev_path: &str) -> std::io::Result<Option<SmartHealth>> {
+    Err(std::io::Error::new(
+        std::io::ErrorKind::Unsupported,
+        "SATA SG_IO only available on Linux",
     ))
 }
 

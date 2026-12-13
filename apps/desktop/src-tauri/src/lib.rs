@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use goodasnew_core::{
     HardwareProbe, NegotiationEstimate, PhysicalChecklist, PowerDrainResult, PrivilegeTier,
-    ReportComparison, SystemReport, Verdict, attach_fingerprint, compare_reports,
+    RamSweepResult, ReportComparison, SystemReport, Verdict, attach_fingerprint, compare_reports,
     compute_fingerprint, estimate_negotiation, evaluate_verdict, export_html, export_markdown,
     redact_report, verify_fingerprint,
 };
@@ -106,12 +106,51 @@ struct WrappedReport {
     report: SystemReport,
 }
 
-/// Cached raw inspection report, thermal stress state, and power drain test state.
+/// Live status of the bounded 3-pass RAM integrity sweep.
+#[derive(Debug, Clone, Serialize)]
+pub struct RamSweepStatus {
+    pub running: bool,
+    pub pass: u8,
+    pub total_passes: u8,
+    pub progress_pct: u8,
+    pub bytes_tested: u64,
+    pub bit_errors: u64,
+    pub result: Option<RamSweepResult>,
+}
+
+pub struct RamSweepInner {
+    pub running: bool,
+    pub pass: u8,
+    pub total_passes: u8,
+    pub progress_pct: u8,
+    pub bytes_tested: u64,
+    pub bit_errors: u64,
+    pub result: Option<RamSweepResult>,
+    pub cancel: Arc<AtomicBool>,
+}
+
+impl Default for RamSweepInner {
+    fn default() -> Self {
+        Self {
+            running: false,
+            pass: 0,
+            total_passes: 3,
+            progress_pct: 0,
+            bytes_tested: 0,
+            bit_errors: 0,
+            result: None,
+            cancel: Arc::new(AtomicBool::new(false)),
+        }
+    }
+}
+
+/// Cached raw inspection report, thermal stress state, power drain test, and RAM sweep state.
 #[derive(Default)]
 pub struct AppState {
     pub last_raw_report: Mutex<Option<SystemReport>>,
     pub stress: Arc<Mutex<StressInner>>,
     pub power_test: Arc<Mutex<PowerTestInner>>,
+    pub ram_sweep: Arc<Mutex<RamSweepInner>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -961,6 +1000,178 @@ fn stop_power_test(state: State<'_, AppState>) -> Result<(), String> {
     Ok(())
 }
 
+fn run_ram_sweep_passes(
+    bytes: usize,
+    cancel: &AtomicBool,
+    mut on_progress: impl FnMut(u8, u8, u64),
+) -> RamSweepResult {
+    let started = Instant::now();
+    let len = (bytes / 8).max(1024);
+    let mut buf = vec![0u64; len];
+    let mut bit_errors: u64 = 0;
+    let mut passes_completed: u8 = 0;
+
+    // Pass 1: Alternating 0xAA55 / 0x55AA pattern
+    on_progress(1, 5, bit_errors);
+    for (i, slot) in buf.iter_mut().enumerate() {
+        *slot = if i & 1 == 0 {
+            0xAAAA_5555_AAAA_5555
+        } else {
+            0x5555_AAAA_5555_AAAA
+        };
+    }
+    if cancel.load(Ordering::Relaxed) {
+        return RamSweepResult {
+            bytes_tested: (len * 8) as u64,
+            passes_completed,
+            bit_errors,
+            duration_ms: started.elapsed().as_millis() as u64,
+        };
+    }
+    for (i, &val) in buf.iter().enumerate() {
+        let expected = if i & 1 == 0 {
+            0xAAAA_5555_AAAA_5555
+        } else {
+            0x5555_AAAA_5555_AAAA
+        };
+        if val != expected {
+            bit_errors = bit_errors.saturating_add(u64::from((val ^ expected).count_ones()));
+        }
+    }
+    passes_completed = 1;
+    on_progress(1, 33, bit_errors);
+
+    // Pass 2: Walking-ones bit pattern
+    if !cancel.load(Ordering::Relaxed) {
+        on_progress(2, 40, bit_errors);
+        for (i, slot) in buf.iter_mut().enumerate() {
+            let bit = 1u64 << (i & 63);
+            *slot = if i & 64 == 0 { bit } else { !bit };
+        }
+        for (i, &val) in buf.iter().enumerate() {
+            let bit = 1u64 << (i & 63);
+            let expected = if i & 64 == 0 { bit } else { !bit };
+            if val != expected {
+                bit_errors = bit_errors.saturating_add(u64::from((val ^ expected).count_ones()));
+            }
+        }
+        passes_completed = 2;
+        on_progress(2, 66, bit_errors);
+    }
+
+    // Pass 3: Address-seeded SplitMix64 PRNG
+    if !cancel.load(Ordering::Relaxed) {
+        on_progress(3, 75, bit_errors);
+        let mix = |i: usize| -> u64 {
+            let mut z = (i as u64)
+                .wrapping_mul(0x9E37_79B9_7F4A_7C15)
+                .wrapping_add(1);
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            z ^ (z >> 31)
+        };
+        for (i, slot) in buf.iter_mut().enumerate() {
+            *slot = mix(i);
+        }
+        for (i, &val) in buf.iter().enumerate() {
+            let expected = mix(i);
+            if val != expected {
+                bit_errors = bit_errors.saturating_add(u64::from((val ^ expected).count_ones()));
+            }
+        }
+        passes_completed = 3;
+        on_progress(3, 100, bit_errors);
+    }
+
+    RamSweepResult {
+        bytes_tested: (len * 8) as u64,
+        passes_completed,
+        bit_errors,
+        duration_ms: started.elapsed().as_millis() as u64,
+    }
+}
+
+#[tauri::command]
+fn start_ram_sweep(size_mib: u32, state: State<'_, AppState>) -> Result<(), String> {
+    let clamped_mib = size_mib.clamp(32, 256);
+    let bytes = (clamped_mib as usize) * 1024 * 1024;
+    let cancel_token = Arc::new(AtomicBool::new(false));
+
+    {
+        let mut guard = state
+            .ram_sweep
+            .lock()
+            .map_err(|_| "ram sweep lock poisoned".to_string())?;
+        guard.cancel.store(true, Ordering::SeqCst);
+        guard.running = true;
+        guard.pass = 1;
+        guard.total_passes = 3;
+        guard.progress_pct = 0;
+        guard.bytes_tested = bytes as u64;
+        guard.bit_errors = 0;
+        guard.result = None;
+        guard.cancel = Arc::clone(&cancel_token);
+    }
+
+    let ram_arc = Arc::clone(&state.ram_sweep);
+    let cancel = Arc::clone(&cancel_token);
+    std::thread::spawn(move || {
+        let result = run_ram_sweep_passes(bytes, &cancel, |pass, pct, errs| {
+            if let Ok(mut guard) = ram_arc.lock()
+                && Arc::ptr_eq(&guard.cancel, &cancel)
+            {
+                guard.pass = pass;
+                guard.progress_pct = pct;
+                guard.bit_errors = errs;
+            }
+        });
+
+        if let Ok(mut guard) = ram_arc.lock()
+            && Arc::ptr_eq(&guard.cancel, &cancel)
+        {
+            guard.running = false;
+            guard.pass = result.passes_completed;
+            guard.progress_pct = if result.passes_completed >= 3 {
+                100
+            } else {
+                guard.progress_pct
+            };
+            guard.bit_errors = result.bit_errors;
+            guard.result = Some(result);
+        }
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+fn get_ram_sweep_status(state: State<'_, AppState>) -> Result<RamSweepStatus, String> {
+    let guard = state
+        .ram_sweep
+        .lock()
+        .map_err(|_| "ram sweep lock poisoned".to_string())?;
+    Ok(RamSweepStatus {
+        running: guard.running,
+        pass: guard.pass,
+        total_passes: guard.total_passes,
+        progress_pct: guard.progress_pct,
+        bytes_tested: guard.bytes_tested,
+        bit_errors: guard.bit_errors,
+        result: guard.result.clone(),
+    })
+}
+
+#[tauri::command]
+fn stop_ram_sweep(state: State<'_, AppState>) -> Result<(), String> {
+    let mut guard = state
+        .ram_sweep
+        .lock()
+        .map_err(|_| "ram sweep lock poisoned".to_string())?;
+    guard.cancel.store(true, Ordering::SeqCst);
+    guard.running = false;
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -978,6 +1189,9 @@ pub fn run() {
             start_power_test,
             get_power_test_status,
             stop_power_test,
+            start_ram_sweep,
+            get_ram_sweep_status,
+            stop_ram_sweep,
             compare_with_fixture,
             compare_with_json,
             verify_report_json,
@@ -1086,5 +1300,14 @@ mod tests {
         .unwrap();
         let parsed = parse_report_json(&wrapped).expect("wrapped JSON parses");
         assert!(verify_fingerprint(&parsed, None));
+    }
+
+    #[test]
+    fn ram_sweep_passes_cleanly_on_small_buffer() {
+        let cancel = AtomicBool::new(false);
+        let res = run_ram_sweep_passes(1024 * 1024, &cancel, |_, _, _| {});
+        assert_eq!(res.passes_completed, 3);
+        assert_eq!(res.bit_errors, 0);
+        assert_eq!(res.bytes_tested, 1024 * 1024);
     }
 }

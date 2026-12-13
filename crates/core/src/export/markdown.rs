@@ -138,6 +138,29 @@ pub fn export_markdown(report: &SystemReport, verdict: &Verdict) -> String {
                 pd.duration_secs
             );
         }
+        if let Some(hz) = chk.display_measured_hz {
+            let _ = writeln!(out, "- **Display measured refresh:** {hz:.1} Hz");
+        }
+        if let Some(touch) = chk.touchscreen_passed {
+            let _ = writeln!(
+                out,
+                "- **Touchscreen digitizer:** {}",
+                if touch { "Passed" } else { "Issue reported" }
+            );
+        }
+        if let Some(ram) = &chk.ram_sweep {
+            let mib = ram.bytes_tested / (1024 * 1024);
+            let _ = writeln!(
+                out,
+                "- **RAM integrity sweep ({mib} MiB, {} passes):** {}",
+                ram.passes_completed,
+                if ram.bit_errors == 0 {
+                    "0 errors (Passed)".to_string()
+                } else {
+                    format!("{} bit errors (FAILED)", ram.bit_errors)
+                }
+            );
+        }
         if let Some(notes) = chk
             .notes
             .as_deref()
@@ -327,7 +350,7 @@ mod tests {
             webcam_passed: Some(true),
             ports_checked: vec!["USB-C Charging".to_string(), "HDMI".to_string()],
             notes: Some("Minor scuff on lid corner".to_string()),
-            power_drain: None,
+            ..Default::default()
         });
         let verdict = evaluate_verdict(&mint);
         let md = export_markdown(&mint, &verdict);

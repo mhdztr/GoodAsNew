@@ -18,6 +18,9 @@ pub fn probe_security(activation_lock: Option<bool>) -> SecurityInfo {
     let (mdm_enrolled, dep_enrolled) = parse_profiles_enrollment(&profiles_out);
     let fde_out = run("fdesetup", &["status"]);
     let filevault_on = parse_filevault_status(&fde_out);
+    let fw_out = run("firmwarepasswd", &["-check"]);
+    let bios_password_set = parse_firmware_passwd(&fw_out);
+    let bios_lock_source = bios_password_set.map(|_| "firmwarepasswd".to_string());
 
     SecurityInfo {
         secure_boot: Some(true),
@@ -28,7 +31,8 @@ pub fn probe_security(activation_lock: Option<bool>) -> SecurityInfo {
         autopilot_or_dep: dep_enrolled,
         activation_lock,
         computrace_active: Some(false),
-        bios_password_set: None,
+        bios_password_set,
+        bios_lock_source,
         os_license_status: Some("not_applicable".to_string()),
     }
 }
@@ -76,6 +80,17 @@ pub fn parse_filevault_status(raw: &str) -> Option<bool> {
     }
 }
 
+pub fn parse_firmware_passwd(raw: &str) -> Option<bool> {
+    let lower = raw.to_ascii_lowercase();
+    if lower.contains("password enabled: yes") {
+        Some(true)
+    } else if lower.contains("password enabled: no") {
+        Some(false)
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -88,5 +103,7 @@ mod tests {
         let clean = "Enrolled via DEP: No\nMDM enrollment: No\n";
         assert_eq!(parse_profiles_enrollment(clean), (Some(false), Some(false)));
         assert_eq!(parse_filevault_status("FileVault is On.\n"), Some(true));
+        assert_eq!(parse_firmware_passwd("Password Enabled: Yes\n"), Some(true));
+        assert_eq!(parse_firmware_passwd("Password Enabled: No\n"), Some(false));
     }
 }

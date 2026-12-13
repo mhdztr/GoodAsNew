@@ -4,9 +4,12 @@
   import type { PhysicalChecklist } from "../types";
   import AudioMicTester from "./AudioMicTester.svelte";
   import DeadPixelModal from "./DeadPixelModal.svelte";
+  import DisplayMotionModal from "./DisplayMotionModal.svelte";
   import KeyboardTester from "./KeyboardTester.svelte";
   import PowerDrainTester from "./PowerDrainTester.svelte";
+  import RamSweepTester from "./RamSweepTester.svelte";
   import ThermalStressTester from "./ThermalStressTester.svelte";
+  import TouchscreenModal from "./TouchscreenModal.svelte";
   import WebcamTrackpadTester from "./WebcamTrackpadTester.svelte";
 
   interface Props {
@@ -30,6 +33,8 @@
   ];
 
   let showDeadPixelModal = $state(false);
+  let showDisplayMotionModal = $state(false);
+  let showTouchscreenModal = $state(false);
 
   function current(): PhysicalChecklist {
     return (
@@ -192,13 +197,33 @@
         grayscale to expose dead sub-pixels, IPS bleed, or OLED burn-in.
       </p>
 
-      <div>
+      <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onclick={() => (showDeadPixelModal = true)}
           class="pressable inline-flex h-9 cursor-pointer items-center rounded-lg bg-[var(--accent-btn-bg)] px-4 text-[13px] font-medium text-[var(--accent-btn-fg)] hover:opacity-90"
         >
-          Launch fullscreen cycler
+          Dead pixel cycler
+        </button>
+        <button
+          type="button"
+          onclick={() => (showDisplayMotionModal = true)}
+          class="pressable inline-flex h-9 cursor-pointer items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-[13px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
+        >
+          {current().display_measured_hz
+            ? `Refresh: ${current().display_measured_hz?.toFixed(0)} Hz`
+            : "Refresh & motion"}
+        </button>
+        <button
+          type="button"
+          onclick={() => (showTouchscreenModal = true)}
+          class="pressable inline-flex h-9 cursor-pointer items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+        >
+          {current().touchscreen_passed === true
+            ? "Touchscreen: Passed"
+            : current().touchscreen_passed === false
+              ? "Touchscreen: Dead zone"
+              : "Touchscreen grid"}
         </button>
       </div>
     </section>
@@ -206,12 +231,19 @@
     <ThermalStressTester {onNotify} />
   </div>
 
-  <!-- Live Battery Drain & USB-C PD Charger Sanity Test -->
-  <PowerDrainTester
-    savedResult={current().power_drain ?? null}
-    onSaveResult={(res) => updateField("power_drain", res)}
-    {onNotify}
-  />
+  <!-- Live Battery Drain & RAM Integrity Sweep -->
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <PowerDrainTester
+      savedResult={current().power_drain ?? null}
+      onSaveResult={(res) => updateField("power_drain", res)}
+      {onNotify}
+    />
+    <RamSweepTester
+      savedResult={current().ram_sweep ?? null}
+      onSaveResult={(res) => updateField("ram_sweep", res)}
+      {onNotify}
+    />
+  </div>
 
   <!-- Keyboard & Chatter Tester -->
   <KeyboardTester
@@ -238,6 +270,29 @@
       showDeadPixelModal = false;
       if (passed !== null) {
         updateField("dead_pixels_passed", passed);
+      }
+    }}
+  />
+{/if}
+
+{#if showDisplayMotionModal}
+  <DisplayMotionModal
+    onFinish={(hz) => {
+      showDisplayMotionModal = false;
+      if (hz !== null) {
+        updateField("display_measured_hz", hz);
+        onNotify(`Recorded display refresh: ${hz} Hz`, true);
+      }
+    }}
+  />
+{/if}
+
+{#if showTouchscreenModal}
+  <TouchscreenModal
+    onFinish={(passed) => {
+      showTouchscreenModal = false;
+      if (passed !== null) {
+        updateField("touchscreen_passed", passed);
       }
     }}
   />

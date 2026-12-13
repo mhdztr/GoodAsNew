@@ -79,6 +79,35 @@ try {
 $compTrace = [bool](Get-Service -Name 'rpcnet','rpcnetp' -ErrorAction SilentlyContinue)
 $lic = Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationID='55c92734-d682-4d71-983e-d6ec3f16059f' AND PartialProductKey IS NOT NULL" | Select-Object -First 1
 
+$wifiSig = $null
+$wifiRate = $null
+try {
+  $wlan = (netsh wlan show interfaces) -join "`n"
+  if ($wlan -match 'Signal\s*:\s*(\d+)%') { $wifiSig = [int]$Matches[1] }
+  if ($wlan -match 'Receive rate \(Mbps\)\s*:\s*(\d+)') { $wifiRate = [uint32]$Matches[1] }
+} catch {}
+$btDevs = @(Get-CimInstance Win32_PnPEntity -Filter "PNPClass='Bluetooth'")
+$btHealthy = if ($btDevs.Count -gt 0) { -not [bool]($btDevs | Where-Object { $_.ConfigManagerErrorCode -ne 0 }) } else { $null }
+
+$biosPwd = $null
+$biosSrc = $null
+try {
+  $lenovo = Get-CimInstance -Namespace root\wmi -ClassName Lenovo_BiosPasswordSettings | Select-Object -First 1
+  if ($lenovo -and $null -ne $lenovo.PasswordState) {
+    $biosPwd = (([int]$lenovo.PasswordState -band 2) -ne 0)
+    $biosSrc = 'lenovo-wmi'
+  }
+} catch {}
+if ($null -eq $biosPwd) {
+  try {
+    $dell = Get-CimInstance -Namespace root\dcim\sysman -ClassName DCIM_BIOSPassword | Where-Object { $_.AttributeName -eq 'AdminPwd' } | Select-Object -First 1
+    if ($dell -and $null -ne $dell.IsSet) {
+      $biosPwd = ([int]$dell.IsSet -ne 0)
+      $biosSrc = 'dell-dcim'
+    }
+  } catch {}
+}
+
 $out = @{
   hostname = $env:COMPUTERNAME
   os_version = [System.Environment]::OSVersion.VersionString
@@ -99,6 +128,9 @@ $out = @{
   gpus = $gpus
   edids = $edids
   nics = $nics
+  wifi_signal_pct = $wifiSig
+  wifi_link_speed_mbps = $wifiRate
+  bt_healthy = $btHealthy
   security = @{
     mdm_enrolled = ($enrollments.Count -gt 0)
     autopilot = [bool]$autopilot
@@ -107,6 +139,8 @@ $out = @{
     tpm_present = if ($tpm) { [bool]$tpm.TpmPresent } else { $null }
     secure_boot = $sb
     bitlocker = $bl
+    bios_password_set = $biosPwd
+    bios_lock_source = $biosSrc
     license_status = if ($lic) {
       if ($lic.LicenseStatus -eq 1) {
         if ($lic.Description -match 'VOLUME|KMS') { 'kms' } elseif ($lic.Description -match 'OEM') { 'oem_activated' } else { 'retail_activated' }
@@ -132,6 +166,12 @@ pub struct WinSnapshot {
     pub edids: Vec<String>,
     #[serde(default)]
     pub nics: Vec<WinNic>,
+    #[serde(default)]
+    pub wifi_signal_pct: Option<i32>,
+    #[serde(default)]
+    pub wifi_link_speed_mbps: Option<u32>,
+    #[serde(default)]
+    pub bt_healthy: Option<bool>,
     pub security: Option<WinSecurity>,
 }
 
@@ -194,6 +234,10 @@ pub struct WinSecurity {
     pub tpm_present: Option<bool>,
     pub secure_boot: Option<bool>,
     pub bitlocker: Option<bool>,
+    #[serde(default)]
+    pub bios_password_set: Option<bool>,
+    #[serde(default)]
+    pub bios_lock_source: Option<String>,
     pub license_status: Option<String>,
 }
 
@@ -390,6 +434,13 @@ pub fn merge_win_snapshot(
             network.ethernet_adapter = Some(nic.name);
         }
     }
+    if let Some(pct) = snap.wifi_signal_pct
+        && (0..=100).contains(&pct)
+    {
+        network.wifi_rssi_dbm = Some((pct / 2) - 100);
+    }
+    network.wifi_link_speed_mbps = snap.wifi_link_speed_mbps;
+    network.bluetooth_healthy = snap.bt_healthy;
 
     let security = snap.security.map_or_else(SecurityInfo::default, |s| {
         let corp_locked = s.mdm_enrolled == Some(true) || s.domain_joined == Some(true);
@@ -402,7 +453,8 @@ pub fn merge_win_snapshot(
             autopilot_or_dep: s.autopilot,
             activation_lock: Some(false),
             computrace_active: s.computrace,
-            bios_password_set: None,
+            bios_password_set: s.bios_password_set,
+            bios_lock_source: s.bios_lock_source,
             os_license_status: s.license_status,
         }
     });

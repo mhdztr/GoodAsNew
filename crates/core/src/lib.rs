@@ -14,6 +14,7 @@ pub use compare::compare_reports;
 pub use export::{export_html, export_markdown};
 pub use fingerprint::{attach_fingerprint, compute_fingerprint, verify_fingerprint};
 pub use negotiation::estimate_negotiation;
+pub use parsers::ata_smart::decode_ata_smart_data;
 pub use parsers::edid::{EdidError, ParsedEdid, parse_edid};
 pub use parsers::nvme::decode_nvme_smart_log;
 pub use parsers::smbios::{ParsedSmbios, parse_smbios_table};
@@ -23,7 +24,8 @@ pub use schema::{
     AdapterInfo, BatteryInfo, ComparisonRow, ComparisonWinner, CpuInfo, DisplayInfo, ExpansionSlot,
     FanReading, Finding, FindingSeverity, Fixability, GpuInfo, IdentityInfo, LockedMetric,
     MemoryInfo, MemorySlot, NegotiationEstimate, NetworkInfo, PhysicalChecklist, PowerDrainResult,
-    PrivilegeTier, ProbeMeta, RawSmartAttr, RepairLineItem, ReportComparison, ReportFingerprint,
-    SecurityInfo, SmartHealth, StorageDrive, SystemReport, ThermalSnapshot, Verdict, VerdictZone,
+    PrivilegeTier, ProbeMeta, RamSweepResult, RawSmartAttr, RepairLineItem, ReportComparison,
+    ReportFingerprint, SecurityInfo, SmartHealth, StorageDrive, SystemReport, ThermalSnapshot,
+    Verdict, VerdictZone,
 };
 pub use verdict::evaluate_verdict;

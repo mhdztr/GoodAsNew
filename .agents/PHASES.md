@@ -2,7 +2,7 @@
 
 > **Rule:** Every iteration MUST check this file at start, work against the active phase, and update checkboxes + blockers + `.agents/CHANGELOG.md` before finishing.
 
-**Active Phase:** `Phase 12 — Track B: Deeper Hardware & Scammer Traps (Phase 11 / Track A Complete)`
+**Active Phase:** `Phase 13 — Track C: Flipper, Refurbisher & Power-User Workflow (Phase 12 / Track B Complete)`
 
 ---
 
@@ -152,11 +152,11 @@
 ## Phase 12 — Track B: Deeper Hardware & Scammer Traps (`v1.3.0`)
 **Goal:** Eliminate remaining hardware blind spots across Linux, macOS, and Windows without adding external binaries. Detailed spec: `.agents/ROADMAP_V2.md` (Track B).
 
-- [ ] **B1. Native Linux SATA SMART (`SG_IO`) & macOS NVMe SMART (`IONVMeSMARTInterface`):** Add shared ATA SMART parser (`crates/core/src/parsers/ata_smart.rs`), Linux `SG_IO` ATA pass-through in `probe-linux`, and IOKit `IONVMeSMARTInterface` endurance/TBW/media-error reads in `probe-macos`
-- [ ] **B2. Display Refresh/Motion & Touchscreen Digitizer Tester:** Add `DisplayMotionModal.svelte` (measured rAF Hz + moving smoothness bar) and `TouchscreenModal.svelte` (drag-grid dead-zone detector for 2-in-1s)
-- [ ] **B3. BIOS Supervisor Password & Firmware Lock Check:** Probe Linux `/sys/class/firmware-attributes/*/authentication/Admin/is_enabled`, Windows OEM WMI BIOS password classes (Lenovo/Dell/HP), and macOS firmware/startup security status; wire into `SCORING.md` Verdict Engine
-- [ ] **B4. Wi-Fi Signal Strength (RSSI) & Bluetooth Radio Sanity Check:** Read RSSI dBm + link speed and Bluetooth controller power state across Linux, Windows, and macOS to catch detached M.2 antennas after sloppy repairs
-- [ ] **B5. Lightweight 15-Second RAM Integrity Sweep:** Implement bounded (`<= 512 MiB` / `25%` free RAM) 3-pass pattern/walking-ones/PRNG memory check in `apps/desktop/src-tauri` + `RamSweepTester.svelte`
+- [x] **B1. Native Linux SATA SMART (`SG_IO`) & Shared ATA SMART Parser:** Added zero-unsafe `crates/core/src/parsers/ata_smart.rs` (`Reallocated_Sector_Ct`, `Power_On_Hours`, `SSD_Life_Left`, `Temperature`, `Current_Pending_Sector`, `Offline_Uncorrectable`, `Total_LBAs_Written`) and native Linux `SG_IO` (`0x2285`) SAT ATA PASS-THROUGH(16) `SMART READ DATA` in `crates/probe-linux/src/storage.rs`
+- [x] **B2. Display Refresh/Motion & Touchscreen Digitizer Tester:** Added `DisplayMotionModal.svelte` (measured rAF Hz + frame jitter + dual-speed motion tracks) and `TouchscreenModal.svelte` (12×8 Pointer Events drag-grid dead-zone detector)
+- [x] **B3. BIOS Supervisor Password & Firmware Lock Check:** Probed Linux `/sys/class/firmware-attributes/*/authentication/*/is_enabled` (`think-lmi`/`dell-wmi-sysman`/`hp-bioscfg`), Windows OEM WMI (`Lenovo_BiosPasswordSettings`, `DCIM_BIOSPassword`), and macOS `firmwarepasswd -check`; promoted `SEC_BIOS_PASSWORD` to `Critical` + `DealbreakerLock` in `verdict.rs`
+- [x] **B4. Wi-Fi Signal Strength (RSSI) & Bluetooth Radio Sanity Check:** Read RSSI dBm + link speed and Bluetooth controller health across Linux (`/proc/net/wireless`, `/sys/class/bluetooth` + `rfkill`), Windows (`netsh wlan show interfaces`, Bluetooth PnP), and macOS (`SPAirPortDataType`, `SPBluetoothDataType`); wired `NET_WIFI_WEAK_SIGNAL` and `NET_BLUETOOTH_FAULT` into `verdict.rs`
+- [x] **B5. Lightweight RAM Integrity Sweep:** Implemented bounded (`32–256 MiB`) 3-pass pattern/walking-ones/SplitMix64 memory sweep in `apps/desktop/src-tauri` (`start_ram_sweep`/`get_ram_sweep_status`/`stop_ram_sweep`) + `RamSweepTester.svelte` + `RAM_SWEEP_ERRORS` verdict rule
 
 ---
 

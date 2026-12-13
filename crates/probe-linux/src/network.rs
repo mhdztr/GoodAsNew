@@ -51,7 +51,59 @@ pub fn probe_network(pci: &PciIdsDb) -> NetworkInfo {
         }
     }
 
+    if let Ok(wireless) = fs::read_to_string("/proc/net/wireless") {
+        info.wifi_rssi_dbm = parse_proc_net_wireless_rssi(&wireless);
+    }
+    info.bluetooth_healthy = detect_bluetooth_health();
+
     info
+}
+
+pub fn parse_proc_net_wireless_rssi(raw: &str) -> Option<i32> {
+    for line in raw.lines().skip(2) {
+        let Some((_, rest)) = line.split_once(':') else {
+            continue;
+        };
+        let cols: Vec<&str> = rest.split_whitespace().collect();
+        // Columns: status, link_quality, signal_level (dBm or 0..255), noise_level
+        if cols.len() >= 3 {
+            let raw_sig = cols[2].trim_end_matches('.');
+            if let Ok(val) = raw_sig.parse::<i32>() {
+                let dbm = if val > 0 { val - 256 } else { val };
+                if (-110..=-10).contains(&dbm) {
+                    return Some(dbm);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn detect_bluetooth_health() -> Option<bool> {
+    let bt_dir = Path::new("/sys/class/bluetooth");
+    let Ok(entries) = fs::read_dir(bt_dir) else {
+        return None;
+    };
+    let has_hci = entries
+        .filter_map(Result::ok)
+        .any(|e| e.file_name().to_string_lossy().starts_with("hci"));
+    if !has_hci {
+        return None;
+    }
+
+    // Check if Bluetooth rfkill is hard-blocked
+    if let Ok(rfkills) = fs::read_dir("/sys/class/rfkill") {
+        for entry in rfkills.filter_map(Result::ok) {
+            let p = entry.path();
+            if read_str(&p.join("type")).as_deref() == Some("bluetooth")
+                && read_str(&p.join("hard")).as_deref() == Some("1")
+            {
+                return Some(false);
+            }
+        }
+    }
+
+    Some(true)
 }
 
 fn infer_wifi_standard(name: &str) -> Option<&'static str> {
@@ -74,4 +126,18 @@ fn read_str(path: &Path) -> Option<String> {
         .ok()
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_proc_net_wireless_rssi_dbm() {
+        let sample = "\
+Inter-| sta-|   Quality        |   Discarded packets               | Missed | WE
+ face | tus | link level noise |  nwid  crypt   frag  retry   misc | beacon | 22
+ wlp2s0: 0000   58.  -52.  -256        0      0      0      0      0        0\n";
+        assert_eq!(parse_proc_net_wireless_rssi(sample), Some(-52));
+    }
 }

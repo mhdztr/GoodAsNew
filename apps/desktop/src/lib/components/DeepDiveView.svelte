@@ -375,6 +375,24 @@
     // Network
     add("network", "Connectivity", "Wi-Fi adapter", report.network.wifi_adapter);
     add("network", "Connectivity", "Wi-Fi standard", report.network.wifi_standard);
+    add(
+      "network",
+      "Connectivity",
+      "Wi-Fi signal (RSSI)",
+      report.network.wifi_rssi_dbm !== null && report.network.wifi_rssi_dbm !== undefined
+        ? `${report.network.wifi_rssi_dbm} dBm${report.network.wifi_link_speed_mbps ? ` · ${report.network.wifi_link_speed_mbps} Mbps` : ""}`
+        : null,
+    );
+    add(
+      "network",
+      "Connectivity",
+      "Bluetooth radio",
+      report.network.bluetooth_healthy !== null && report.network.bluetooth_healthy !== undefined
+        ? report.network.bluetooth_healthy
+          ? "Healthy"
+          : "Fault / disabled"
+        : null,
+    );
     add("network", "Connectivity", "Ethernet adapter", report.network.ethernet_adapter);
     add(
       "network",
@@ -411,6 +429,14 @@
       "Computrace / Absolute",
       formatBool(report.security.computrace_active),
       { glossaryKey: "Computrace" },
+    );
+    add(
+      "security",
+      "Security & locks",
+      "BIOS supervisor password",
+      report.security.bios_password_set !== null && report.security.bios_password_set !== undefined
+        ? `${report.security.bios_password_set ? "Locked" : "Clear"}${report.security.bios_lock_source ? ` (${report.security.bios_lock_source})` : ""}`
+        : null,
     );
     add(
       "security",

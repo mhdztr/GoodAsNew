@@ -264,6 +264,12 @@ pub struct NetworkInfo {
     pub ethernet_adapter: Option<String>,
     #[serde(default)]
     pub mac_addresses: Vec<String>,
+    #[serde(default)]
+    pub wifi_rssi_dbm: Option<i32>,
+    #[serde(default)]
+    pub wifi_link_speed_mbps: Option<u32>,
+    #[serde(default)]
+    pub bluetooth_healthy: Option<bool>,
 }
 
 /// Ownership, MDM/corporate enrollment, lock, and firmware security flags.
@@ -278,6 +284,8 @@ pub struct SecurityInfo {
     pub activation_lock: Option<bool>,
     pub computrace_active: Option<bool>,
     pub bios_password_set: Option<bool>,
+    #[serde(default)]
+    pub bios_lock_source: Option<String>,
     pub os_license_status: Option<String>,
 }
 
@@ -302,6 +310,15 @@ pub struct PowerDrainResult {
     pub charging_confirmed: Option<bool>,
 }
 
+/// Bounded 3-pass RAM integrity sweep result.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct RamSweepResult {
+    pub bytes_tested: u64,
+    pub passes_completed: u8,
+    pub bit_errors: u64,
+    pub duration_ms: u64,
+}
+
 /// User-recorded results from interactive meetup hardware tests.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct PhysicalChecklist {
@@ -314,6 +331,12 @@ pub struct PhysicalChecklist {
     pub notes: Option<String>,
     #[serde(default)]
     pub power_drain: Option<PowerDrainResult>,
+    #[serde(default)]
+    pub touchscreen_passed: Option<bool>,
+    #[serde(default)]
+    pub display_measured_hz: Option<f32>,
+    #[serde(default)]
+    pub ram_sweep: Option<RamSweepResult>,
 }
 
 /// Root hardware inspection payload matching `.agents/DATA_SCHEMA.md`.

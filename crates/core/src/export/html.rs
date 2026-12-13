@@ -287,6 +287,28 @@ pub fn export_html(report: &SystemReport, verdict: &Verdict) -> String {
                 )
             })
             .unwrap_or_default();
+        let ram_row = chk
+            .ram_sweep
+            .as_ref()
+            .map(|r| {
+                let mib = r.bytes_tested / (1024 * 1024);
+                let res = if r.bit_errors == 0 {
+                    format!("{mib} MiB · 0 errors")
+                } else {
+                    format!("{mib} MiB · {} bit errors", r.bit_errors)
+                };
+                format!(r#"<tr><td>RAM integrity sweep</td><td class="mono">{res}</td></tr>"#)
+            })
+            .unwrap_or_default();
+        let touch_row = chk
+            .touchscreen_passed
+            .map(|ok| {
+                format!(
+                    r#"<tr><td>Touchscreen digitizer</td><td class="mono">{}</td></tr>"#,
+                    if ok { "Passed" } else { "Issue reported" }
+                )
+            })
+            .unwrap_or_default();
         let notes_row = chk
             .notes
             .as_deref()
@@ -305,6 +327,8 @@ pub fn export_html(report: &SystemReport, verdict: &Verdict) -> String {
       <tr><td>Webcam</td><td class="mono">{}</td></tr>
       <tr><td>Ports &amp; body</td><td>{ports}</td></tr>
       {power_row}
+      {ram_row}
+      {touch_row}
       {notes_row}
     </tbody>
   </table>"#,
@@ -369,7 +393,7 @@ mod tests {
             webcam_passed: Some(false),
             ports_checked: vec!["USB-A".to_string()],
             notes: Some("<img src=x onerror=alert(1)>clean".to_string()),
-            power_drain: None,
+            ..Default::default()
         });
         let verdict = evaluate_verdict(&report);
         let html = export_html(&report, &verdict);

@@ -15,6 +15,7 @@ pub fn evaluate_verdict(report: &SystemReport) -> Verdict {
     check_memory(report, &mut findings);
     check_gpu_and_thermals(report, &mut findings);
     check_display_and_connectivity(report, &mut findings);
+    check_physical_tests(report, &mut findings);
     check_probe_coverage(report, &mut findings);
 
     // Deterministic ordering: Critical -> Warning -> Positive -> Info
@@ -81,14 +82,24 @@ fn check_security(report: &SystemReport, findings: &mut Vec<Finding>) {
     }
 
     if sec.bios_password_set == Some(true) {
+        let src = sec
+            .bios_lock_source
+            .as_deref()
+            .map(|s| format!(" (source: {s})"))
+            .unwrap_or_default();
         findings.push(Finding {
             id: "SEC_BIOS_PASSWORD".to_string(),
             category: "security".to_string(),
-            severity: FindingSeverity::Warning,
+            severity: FindingSeverity::Critical,
             fixability: Fixability::DealbreakerLock,
-            title: "BIOS / UEFI supervisor password present".to_string(),
-            detail: "Firmware settings may be locked, blocking boot order changes or secure-boot resets.".to_string(),
-            leverage_note: Some("Have the seller unlock BIOS settings live before finalizing the trade.".to_string()),
+            title: "BIOS / UEFI supervisor password locked".to_string(),
+            detail: format!(
+                "Firmware setup password is enabled{src}, blocking boot order changes, OS reinstalls, or virtualization toggles."
+            ),
+            leverage_note: Some(
+                "Ask the seller to enter and clear the BIOS supervisor password live before paying."
+                    .to_string(),
+            ),
         });
     }
 
@@ -529,6 +540,83 @@ fn check_display_and_connectivity(report: &SystemReport, findings: &mut Vec<Find
             leverage_note: None,
         });
     }
+
+    if let Some(rssi) = report.network.wifi_rssi_dbm
+        && rssi <= -80
+    {
+        findings.push(Finding {
+            id: "NET_WIFI_WEAK_SIGNAL".to_string(),
+            category: "connectivity".to_string(),
+            severity: FindingSeverity::Warning,
+            fixability: Fixability::CheapAndEasy,
+            title: format!("Weak Wi-Fi signal ({rssi} dBm)"),
+            detail: "Connected wireless signal is unusually weak; if you are near a router, an internal U.FL/IPEX antenna cable may be detached after a prior repair.".to_string(),
+            leverage_note: Some("Verify Wi-Fi range near a router or pop the bottom cover to check M.2 antenna leads.".to_string()),
+        });
+    }
+
+    if report.network.bluetooth_healthy == Some(false) {
+        findings.push(Finding {
+            id: "NET_BLUETOOTH_FAULT".to_string(),
+            category: "connectivity".to_string(),
+            severity: FindingSeverity::Warning,
+            fixability: Fixability::CheapAndEasy,
+            title: "Bluetooth radio fault or disabled controller".to_string(),
+            detail: "Bluetooth controller reported an error or unhealthy state.".to_string(),
+            leverage_note: Some("Test pairing a Bluetooth device live; replacement M.2 Wi-Fi/BT cards are inexpensive if socketed.".to_string()),
+        });
+    }
+}
+
+fn check_physical_tests(report: &SystemReport, findings: &mut Vec<Finding>) {
+    let Some(chk) = report.physical_checklist.as_ref() else {
+        return;
+    };
+
+    if let Some(ram) = chk.ram_sweep.as_ref()
+        && ram.bit_errors > 0
+    {
+        let fixability = if report.memory.is_soldered_only == Some(true) {
+            Fixability::PermanentOrExpensive
+        } else {
+            Fixability::ModerateRepair
+        };
+        findings.push(Finding {
+            id: "RAM_SWEEP_ERRORS".to_string(),
+            category: "memory".to_string(),
+            severity: FindingSeverity::Critical,
+            fixability,
+            title: format!("Memory errors detected ({} bit errors)", ram.bit_errors),
+            detail: format!(
+                "The 3-pass RAM integrity sweep found {} bit error(s) across {} MiB.",
+                ram.bit_errors,
+                ram.bytes_tested / (1024 * 1024)
+            ),
+            leverage_note: Some(if report.memory.is_soldered_only == Some(true) {
+                "Memory is soldered — faulty onboard RAM requires a motherboard swap. Walk away."
+                    .to_string()
+            } else {
+                "Faulty SODIMM stick or slot — factor in replacement RAM or walk away.".to_string()
+            }),
+        });
+    }
+
+    if let Some(pd) = chk.power_drain.as_ref()
+        && pd.duration_secs >= 20
+        && pd.charging_confirmed != Some(true)
+        && let (Some(start), Some(end)) = (pd.start_charge_pct, pd.end_charge_pct)
+        && (start - end) >= 5.0
+    {
+        findings.push(Finding {
+            id: "POWER_DRAIN_RAPID".to_string(),
+            category: "battery".to_string(),
+            severity: FindingSeverity::Warning,
+            fixability: Fixability::CheapAndEasy,
+            title: format!("Rapid battery drain ({:.1}% in {}s)", start - end, pd.duration_secs),
+            detail: "Battery charge dropped sharply during a short light-load check, pointing to unstable or aged cells.".to_string(),
+            leverage_note: Some("Price in a replacement battery pack before buying.".to_string()),
+        });
+    }
 }
 
 fn check_probe_coverage(report: &SystemReport, findings: &mut Vec<Finding>) {
@@ -934,5 +1022,40 @@ mod tests {
         assert!(!verdict.headline.is_empty());
         assert!(md.contains("GoodAsNew"));
         assert!(html.contains("<html"));
+    }
+
+    #[test]
+    fn track_b_rules_catch_bios_lock_ram_errors_and_weak_wifi() {
+        let mut report = load_fixture("mint_thinkpad_t14.json");
+        report.security.bios_password_set = Some(true);
+        report.security.bios_lock_source = Some("think-lmi".to_string());
+        let v_bios = evaluate_verdict(&report);
+        assert_eq!(v_bios.zone, VerdictZone::Red);
+        assert!(v_bios.findings.iter().any(|f| f.id == "SEC_BIOS_PASSWORD"));
+
+        let mut ram_bad = load_fixture("mint_thinkpad_t14.json");
+        ram_bad.physical_checklist = Some(crate::schema::PhysicalChecklist {
+            ram_sweep: Some(crate::schema::RamSweepResult {
+                bytes_tested: 256 * 1024 * 1024,
+                passes_completed: 3,
+                bit_errors: 2,
+                duration_ms: 900,
+            }),
+            ..Default::default()
+        });
+        let v_ram = evaluate_verdict(&ram_bad);
+        assert_eq!(v_ram.zone, VerdictZone::Red);
+        assert!(v_ram.findings.iter().any(|f| f.id == "RAM_SWEEP_ERRORS"));
+
+        let mut wifi_weak = load_fixture("mint_thinkpad_t14.json");
+        wifi_weak.network.wifi_rssi_dbm = Some(-84);
+        let v_wifi = evaluate_verdict(&wifi_weak);
+        assert_eq!(v_wifi.zone, VerdictZone::Yellow);
+        assert!(
+            v_wifi
+                .findings
+                .iter()
+                .any(|f| f.id == "NET_WIFI_WEAK_SIGNAL")
+        );
     }
 }

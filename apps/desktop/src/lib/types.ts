@@ -187,6 +187,9 @@ export interface NetworkInfo {
   bluetooth_version: string | null;
   ethernet_adapter: string | null;
   mac_addresses: string[];
+  wifi_rssi_dbm?: number | null;
+  wifi_link_speed_mbps?: number | null;
+  bluetooth_healthy?: boolean | null;
 }
 
 export interface SecurityInfo {
@@ -199,6 +202,7 @@ export interface SecurityInfo {
   activation_lock: boolean | null;
   computrace_active: boolean | null;
   bios_password_set: boolean | null;
+  bios_lock_source?: string | null;
   os_license_status: string | null;
 }
 
@@ -219,6 +223,23 @@ export interface PowerDrainResult {
   charging_confirmed: boolean | null;
 }
 
+export interface RamSweepResult {
+  bytes_tested: number;
+  passes_completed: number;
+  bit_errors: number;
+  duration_ms: number;
+}
+
+export interface RamSweepStatus {
+  running: boolean;
+  pass: number;
+  total_passes: number;
+  progress_pct: number;
+  bytes_tested: number;
+  bit_errors: number;
+  result: RamSweepResult | null;
+}
+
 export interface PhysicalChecklist {
   dead_pixels_passed: boolean | null;
   keyboard_passed: boolean | null;
@@ -227,6 +248,9 @@ export interface PhysicalChecklist {
   ports_checked: string[];
   notes: string | null;
   power_drain?: PowerDrainResult | null;
+  touchscreen_passed?: boolean | null;
+  display_measured_hz?: number | null;
+  ram_sweep?: RamSweepResult | null;
 }
 
 export interface SystemReport {
