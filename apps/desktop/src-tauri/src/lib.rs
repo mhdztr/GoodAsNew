@@ -1552,40 +1552,15 @@ async fn probe_wireless_live(state: State<'_, AppState>) -> Result<WirelessCheck
         .map_err(|err| format!("wireless probe task failed: {err}"))
 }
 
-#[cfg(target_os = "linux")]
-fn configure_linux_media_permissions(app: &tauri::App) {
-    use tauri::Manager;
-    use webkit2gtk::glib::object::ObjectExt;
-    use webkit2gtk::{PermissionRequestExt, SettingsExt, UserMediaPermissionRequest, WebViewExt};
-
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.with_webview(|wv| {
-            let view = wv.inner();
-            if let Some(settings) = view.settings() {
-                settings.set_enable_media_stream(true);
-                settings.set_enable_webrtc(true);
-            }
-            view.connect_permission_request(|_, req| {
-                if req.is::<UserMediaPermissionRequest>() {
-                    req.allow();
-                    return true;
-                }
-                false
-            });
-        });
-    }
+#[tauri::command]
+fn prefer_native_media() -> bool {
+    cfg!(target_os = "linux")
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .manage(AppState::default())
-        .setup(|app| {
-            #[cfg(target_os = "linux")]
-            configure_linux_media_permissions(app);
-            let _ = app;
-            Ok(())
-        })
         .invoke_handler(tauri::generate_handler![
             run_scan,
             run_elevated_scan,
@@ -1602,6 +1577,7 @@ pub fn run() {
             start_ram_sweep,
             get_ram_sweep_status,
             stop_ram_sweep,
+            prefer_native_media,
             probe_audio_devices,
             start_mic_meter,
             set_mic_target_freq,

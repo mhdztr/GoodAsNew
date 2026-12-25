@@ -45,8 +45,8 @@
     }
 
     const gl =
-      canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true }) ??
-      canvas.getContext("webgl", { antialias: false, preserveDrawingBuffer: true });
+      canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: false }) ??
+      canvas.getContext("webgl", { antialias: false, preserveDrawingBuffer: false });
 
     if (!gl) {
       const res: GpuSanityResult = {
@@ -192,6 +192,10 @@
       );
 
       canvas.removeEventListener("webglcontextlost", onLost);
+      gl.deleteBuffer(buf);
+      gl.deleteProgram(prog);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
       running = false;
       return res;
     } else {

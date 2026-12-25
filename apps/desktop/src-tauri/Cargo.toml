@@ -23,7 +23,6 @@ goodasnew-core = { path = "../../../crates/core" }
 [target.'cfg(target_os = "linux")'.dependencies]
 goodasnew-probe-linux = { path = "../../../crates/probe-linux" }
 libc = "0.2"
-webkit2gtk = "3"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 goodasnew-probe-windows = { path = "../../../crates/probe-windows" }

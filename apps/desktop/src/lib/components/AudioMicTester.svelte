@@ -3,6 +3,7 @@
   import { AlertTriangle, CheckCircle2, Mic, MicOff, Play, Square } from "lucide-svelte";
   import {
     getMicMeterStatus,
+    preferNativeMedia,
     probeAudioDevices,
     setMicTargetFreq,
     startMicMeter,
@@ -134,11 +135,49 @@
     throw lastErr;
   }
 
+  async function startNativeMic(targetFreqHz: number | null): Promise<string> {
+    const backend = await startMicMeter(targetFreqHz);
+    micBackend = backend;
+    micRunning = true;
+    nativeToneRatio = 0;
+    nativePollTimer = setInterval(async () => {
+      try {
+        const st = await getMicMeterStatus();
+        micLevel = st.level_pct;
+        if (st.peak_pct > micPeak) micPeak = st.peak_pct;
+        nativeToneRatio = st.tone_ratio;
+        if (!st.running && micRunning) {
+          stopMic();
+        }
+      } catch {
+        // Keep polling until stopped
+      }
+    }, 70);
+    return backend;
+  }
+
   async function startMicCapture(targetFreqHz: number | null = null): Promise<string> {
     micError = null;
     micPeak = 0;
 
-    // Layer 1: Progressive WebView getUserMedia constraints
+    // On Linux Tauri desktop, bypass WebKitGTK getUserMedia entirely (prevents WebKitWebProcess SIGABRT
+    // in GStreamerCaptureDeviceManager and AppImage 'Invalid constraint' errors).
+    if (await preferNativeMedia()) {
+      try {
+        return await startNativeMic(targetFreqHz);
+      } catch (nativeErr) {
+        const hw = await probeAudioDevices().catch(() => ({ cards: [], native_backend: null }));
+        const natMsg = nativeErr instanceof Error ? nativeErr.message : String(nativeErr);
+        micError =
+          hw.cards.length === 0
+            ? `No audio input hardware detected (${natMsg})`
+            : `Native mic capture unavailable (${natMsg})`;
+        stopMic();
+        throw new Error(micError);
+      }
+    }
+
+    // Windows / macOS / Browser: Progressive WebView getUserMedia constraints
     try {
       const stream = await acquireWebAudioStream();
       micStream = stream;
@@ -169,26 +208,8 @@
       rafId = requestAnimationFrame(tick);
       return "webaudio";
     } catch (webErr) {
-      // Layer 2: Automatic native Linux PipeWire / PulseAudio / ALSA fallback (solves AppImage Invalid constraint)
       try {
-        const backend = await startMicMeter(targetFreqHz);
-        micBackend = backend;
-        micRunning = true;
-        nativeToneRatio = 0;
-        nativePollTimer = setInterval(async () => {
-          try {
-            const st = await getMicMeterStatus();
-            micLevel = st.level_pct;
-            if (st.peak_pct > micPeak) micPeak = st.peak_pct;
-            nativeToneRatio = st.tone_ratio;
-            if (!st.running && micRunning) {
-              stopMic();
-            }
-          } catch {
-            // Keep polling until stopped
-          }
-        }, 70);
-        return backend;
+        return await startNativeMic(targetFreqHz);
       } catch (nativeErr) {
         const hw = await probeAudioDevices().catch(() => ({ cards: [], native_backend: null }));
         const webMsg = webErr instanceof Error ? webErr.message : String(webErr);

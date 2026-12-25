@@ -575,6 +575,13 @@ export async function exportHistoryCsv(): Promise<string> {
   return "timestamp,model,serial,cpu,ram_gb,ram_slots,storage_gb,ssd_life_pct,battery_pct,battery_cycles,ownership_lock,verdict_zone,score,receipt_code\n";
 }
 
+export async function preferNativeMedia(): Promise<boolean> {
+  if (isTauriRuntime()) {
+    return invoke<boolean>("prefer_native_media").catch(() => false);
+  }
+  return false;
+}
+
 export async function probeAudioDevices(): Promise<AudioHardwareInfo> {
   if (isTauriRuntime()) {
     return invoke<AudioHardwareInfo>("probe_audio_devices");

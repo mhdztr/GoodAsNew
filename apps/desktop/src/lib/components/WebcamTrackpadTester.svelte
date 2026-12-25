@@ -3,6 +3,7 @@
   import { AlertTriangle, Camera, CameraOff, CheckCircle2 } from "lucide-svelte";
   import {
     getCameraFrame,
+    preferNativeMedia,
     probeCameras,
     startCameraStream,
     stopCameraStream,
@@ -119,12 +120,71 @@
     throw lastErr;
   }
 
+  async function startNativeV4l2(autoMark: boolean): Promise<boolean> {
+    await startCameraStream();
+    camBackend = "v4l2";
+    camActive = true;
+    let analyzed = false;
+    let lastSeq = 0;
+
+    nativePollTimer = setInterval(async () => {
+      try {
+        const frame = await getCameraFrame();
+        if (frame.error) {
+          camError = frame.error;
+          stopCamera();
+          return;
+        }
+        if (frame.width > 0 && frame.height > 0) {
+          camRes = `${frame.width}x${frame.height} ${frame.format}`;
+        }
+        if (frame.data_url && frame.frame_seq !== lastSeq) {
+          lastSeq = frame.frame_seq;
+          nativeFrameUrl = frame.data_url;
+          if (!analyzed && frame.frame_seq >= 2) {
+            analyzed = true;
+            const probeImg = new Image();
+            probeImg.onload = () => {
+              if (camActive) {
+                evaluateCapturedSource(probeImg, autoMark);
+              }
+            };
+            probeImg.src = frame.data_url;
+          }
+        }
+        if (!frame.running && camActive) {
+          stopCamera();
+        }
+      } catch {
+        // Keep polling while active
+      }
+    }, 120);
+    return true;
+  }
+
   async function startCamera(autoMark = true): Promise<boolean> {
     camError = null;
     camLiveness = null;
     camLivenessOk = null;
 
-    // Layer 1: Progressive WebView getUserMedia
+    // On Linux Tauri desktop, bypass WebKitGTK getUserMedia entirely (prevents WebKitWebProcess SIGABRT
+    // in GStreamerCaptureDeviceManager and AppImage 'Invalid constraint' errors).
+    if (await preferNativeMedia()) {
+      try {
+        return await startNativeV4l2(autoMark);
+      } catch (nativeErr) {
+        const cams = await probeCameras().catch(() => []);
+        const natMsg = nativeErr instanceof Error ? nativeErr.message : String(nativeErr);
+        camError =
+          cams.length === 0
+            ? "No camera hardware detected under /dev/video*"
+            : `Native V4L2 camera stream failed (${natMsg})`;
+        stopCamera();
+        return false;
+      }
+    }
+
+    // Windows / macOS / Browser: Progressive WebView getUserMedia
     try {
       stream = await acquireWebVideoStream();
       camBackend = "webview";
@@ -146,45 +206,8 @@
       });
       return true;
     } catch (webErr) {
-      // Layer 2: Native Linux V4L2 fallback (solves AppImage Invalid constraint)
       try {
-        await startCameraStream();
-        camBackend = "v4l2";
-        camActive = true;
-        let analyzed = false;
-        let lastSeq = 0;
-
-        nativePollTimer = setInterval(async () => {
-          try {
-            const frame = await getCameraFrame();
-            if (frame.error) {
-              camError = frame.error;
-              stopCamera();
-              return;
-            }
-            if (frame.width > 0 && frame.height > 0) {
-              camRes = `${frame.width}x${frame.height} ${frame.format}`;
-            }
-            if (frame.data_url && frame.frame_seq !== lastSeq) {
-              lastSeq = frame.frame_seq;
-              nativeFrameUrl = frame.data_url;
-              if (!analyzed && frame.frame_seq >= 2) {
-                analyzed = true;
-                setTimeout(() => {
-                  if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
-                    evaluateCapturedSource(imgEl, autoMark);
-                  }
-                }, 100);
-              }
-            }
-            if (!frame.running && camActive) {
-              stopCamera();
-            }
-          } catch {
-            // Keep polling while active
-          }
-        }, 120);
-        return true;
+        return await startNativeV4l2(autoMark);
       } catch (nativeErr) {
         const cams = await probeCameras().catch(() => []);
         const webMsg = webErr instanceof Error ? webErr.message : String(webErr);
