@@ -2,19 +2,22 @@
   import { onDestroy } from "svelte";
   import { Play, Square } from "lucide-svelte";
   import { getStressStatus, startStressBurst, stopStressBurst } from "../api";
-  import type { StressStatus } from "../types";
+  import type { StressStatus, ThermalStressResult } from "../types";
 
   interface Props {
+    savedResult?: ThermalStressResult | null;
+    onSaveResult?: (res: ThermalStressResult) => void;
     onNotify: (msg: string, chime?: boolean) => void;
   }
 
-  let { onNotify }: Props = $props();
+  let { savedResult = null, onSaveResult, onNotify }: Props = $props();
 
   let status = $state<StressStatus>({
     running: false,
     elapsed_secs: 0,
     duration_secs: 20,
     samples: [],
+    summary: null,
   });
   let pollTimer: ReturnType<typeof setInterval> | null = null;
   let errorMsg = $state<string | null>(null);
@@ -79,12 +82,23 @@
     peakTemp !== null && peakTemp >= 92 ? "var(--status-red)" : "var(--status-green)",
   );
 
-  async function startTest() {
+  const displaySummary = $derived(status.summary ?? savedResult);
+
+  export async function runBurstAndWait(durationSecs = 15): Promise<ThermalStressResult | null> {
+    await startTest(durationSecs);
+    const deadline = performance.now() + (durationSecs + 6) * 1000;
+    while (status.running && performance.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 350));
+    }
+    return status.summary ?? savedResult;
+  }
+
+  async function startTest(durationSecs = 20) {
     errorMsg = null;
     try {
-      await startStressBurst(20);
+      await startStressBurst(durationSecs);
       status = await getStressStatus();
-      onNotify("Started 20s thermal stress burst");
+      onNotify(`Started ${durationSecs}s thermal stress burst`);
       if (pollTimer) clearInterval(pollTimer);
       pollTimer = setInterval(async () => {
         try {
@@ -95,7 +109,10 @@
             clearInterval(pollTimer);
             pollTimer = null;
             if (finishedNow) {
-              onNotify("Thermal stress burst completed", true);
+              if (next.summary) {
+                onSaveResult?.(next.summary);
+              }
+              onNotify("Thermal stress burst completed", next.summary?.passed ?? true);
             }
           }
         } catch {
@@ -130,9 +147,21 @@
 
 <section class="surface-lit flex flex-col justify-between gap-4 rounded-xl p-6">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <h2 class="text-[14px] font-medium text-[var(--text-primary)]">
-      20-second thermal &amp; fan check
-    </h2>
+    <div class="flex items-center gap-2">
+      <h2 class="text-[14px] font-medium text-[var(--text-primary)]">
+        20-second thermal &amp; fan check
+      </h2>
+      {#if displaySummary && !status.running}
+        <span
+          class="mono-telemetry rounded border px-2 py-0.5 text-[11px]"
+          style={displaySummary.passed
+            ? "border-color: var(--status-green-border); background: var(--status-green-tint); color: var(--status-green);"
+            : "border-color: var(--status-yellow-border); background: var(--status-yellow-tint); color: var(--status-yellow);"}
+        >
+          {displaySummary.passed ? "Passed" : displaySummary.throttled ? "Throttled" : "Warm peak"}
+        </span>
+      {/if}
+    </div>
 
     {#if status.running}
       <button
@@ -146,7 +175,7 @@
     {:else}
       <button
         type="button"
-        onclick={startTest}
+        onclick={() => void startTest(20)}
         class="pressable inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg bg-[var(--accent-btn-bg)] px-3 text-[12px] font-medium text-[var(--accent-btn-fg)]"
       >
         <Play size={16} strokeWidth={1.5} />

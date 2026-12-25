@@ -319,6 +319,68 @@ pub struct RamSweepResult {
     pub duration_ms: u64,
 }
 
+/// Persisted summary from the bounded CPU thermal & fan check.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ThermalStressResult {
+    pub duration_secs: u8,
+    pub start_temp_c: Option<f32>,
+    pub peak_temp_c: Option<f32>,
+    pub max_fan_rpm: Option<u32>,
+    pub throttled: bool,
+    pub passed: bool,
+}
+
+/// Bounded local storage sequential/random throughput & stall benchmark result.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct StorageBenchResult {
+    pub seq_read_mb_s: f32,
+    pub seq_write_mb_s: f32,
+    pub random_4k_avg_ms: f32,
+    pub max_stall_ms: f32,
+    pub bytes_tested: u64,
+    pub passed: bool,
+}
+
+/// Automated WebGL2 GPU render & stability sanity check result.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct GpuSanityResult {
+    pub renderer: String,
+    pub avg_fps: f32,
+    pub software_fallback: bool,
+    pub context_lost: bool,
+    pub gl_errors: u32,
+    pub passed: bool,
+}
+
+/// Automated speaker-to-microphone acoustic loopback verification result.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct AudioLoopbackResult {
+    pub backend: String,
+    pub noise_floor_pct: u8,
+    pub left_detected: bool,
+    pub right_detected: bool,
+    pub bass_detected: bool,
+    pub peak_mic_pct: u8,
+    pub passed: bool,
+}
+
+/// Offline Wi-Fi antenna & Bluetooth controller live verification result.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct WirelessCheckResult {
+    pub wifi_rssi_dbm: Option<i32>,
+    pub wifi_link_speed_mbps: Option<u32>,
+    pub visible_networks: Option<u16>,
+    pub bluetooth_healthy: Option<bool>,
+    pub passed: bool,
+}
+
+/// Verified USB port hot-plug entry with negotiated link speed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct UsbPortCheck {
+    pub label: String,
+    pub speed_mbps: Option<u32>,
+}
+
 /// User-recorded results from interactive meetup hardware tests.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct PhysicalChecklist {
@@ -337,6 +399,18 @@ pub struct PhysicalChecklist {
     pub display_measured_hz: Option<f32>,
     #[serde(default)]
     pub ram_sweep: Option<RamSweepResult>,
+    #[serde(default)]
+    pub thermal_stress: Option<ThermalStressResult>,
+    #[serde(default)]
+    pub storage_bench: Option<StorageBenchResult>,
+    #[serde(default)]
+    pub gpu_sanity: Option<GpuSanityResult>,
+    #[serde(default)]
+    pub audio_loopback: Option<AudioLoopbackResult>,
+    #[serde(default)]
+    pub wireless_check: Option<WirelessCheckResult>,
+    #[serde(default)]
+    pub usb_ports_verified: Vec<UsbPortCheck>,
 }
 
 /// Root hardware inspection payload matching `.agents/DATA_SCHEMA.md`.

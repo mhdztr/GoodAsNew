@@ -1142,10 +1142,12 @@ dependencies = [
  "goodasnew-probe-linux",
  "goodasnew-probe-macos",
  "goodasnew-probe-windows",
+ "libc",
  "serde",
  "serde_json",
  "tauri",
  "tauri-build",
+ "webkit2gtk",
 ]
 
 [[package]]

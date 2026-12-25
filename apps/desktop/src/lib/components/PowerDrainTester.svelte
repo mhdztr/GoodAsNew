@@ -88,6 +88,23 @@
     status.samples.length > 0 ? status.samples[status.samples.length - 1] : null,
   );
   const displaySummary = $derived(status.summary ?? savedResult);
+  const autoAssessment = $derived.by(() => {
+    const s = displaySummary;
+    if (!s || status.running) return null;
+    if (
+      s.charging_confirmed !== true &&
+      s.duration_secs >= 20 &&
+      s.start_charge_pct !== null &&
+      s.end_charge_pct !== null &&
+      s.start_charge_pct - s.end_charge_pct >= 5
+    ) {
+      return { ok: false, label: "Rapid drain" };
+    }
+    if (s.charging_confirmed === true) {
+      return { ok: true, label: s.charger_negotiated_w ? `${s.charger_negotiated_w}W verified` : "Charging verified" };
+    }
+    return { ok: true, label: "Stable discharge" };
+  });
 
   // Smooth Catmull-Rom Bezier path for live wattage draw (zero <circle> dots)
   const chartPath = $derived.by(() => {
@@ -128,6 +145,16 @@
       <h2 class="text-[14px] font-medium text-[var(--text-primary)]">
         Battery drain &amp; charger check
       </h2>
+      {#if autoAssessment}
+        <span
+          class="mono-telemetry rounded border px-2 py-0.5 text-[11px]"
+          style={autoAssessment.ok
+            ? "border-color: var(--status-green-border); background: var(--status-green-tint); color: var(--status-green);"
+            : "border-color: var(--status-yellow-border); background: var(--status-yellow-tint); color: var(--status-yellow);"}
+        >
+          {autoAssessment.label}
+        </span>
+      {/if}
     </div>
 
     <div class="flex items-center gap-2">

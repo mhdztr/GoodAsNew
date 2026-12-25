@@ -2,7 +2,7 @@
 
 > **Rule:** Every iteration MUST check this file at start, work against the active phase, and update checkboxes + blockers + `.agents/CHANGELOG.md` before finishing.
 
-**Active Phase:** `All Phases 0–13 Complete (Tracks A, B & C Implemented — Ready for v1.4.0 Release)`
+**Active Phase:** `All Phases 0–14 Complete (Mic/Webcam AppImage Fix & Automated Meetup Suite Verified)`
 
 ---
 
@@ -166,3 +166,13 @@
 - [x] **C1. Opt-In Local Inspection History & Batch CSV Export:** Implemented `crates/core/src/export/csv.rs` (`export_inventory_csv`), opt-in `save_to_history`/`list_history`/`compare_with_history`/`delete_history_entry`/`export_history_csv` Tauri commands, CLI `--save-log <DIR>` + `export-csv <DIR>`, and the Saved inspection log panel in `CompareView.svelte`
 - [x] **C2. CLI Diff & Refurbishment Proof (`goodasnew diff`):** Added `export_comparison_markdown`/`export_comparison_html` in `crates/core` and `goodasnew diff <before.json> <after.json> [--export md|html|json] [-o proof.html]` in `crates/cli`
 - [x] **C3. Multi-OS USB Portable Kit (`GoodAsNew-USB-Kit.zip`):** Added `Assemble Multi-OS USB Portable Kit` step in `.github/workflows/release.yml` bundling Windows, macOS, and Linux binaries + `reports/` + `START_HERE.txt` into one checksummed release zip
+
+---
+
+## Phase 14 — Linux AppImage Media Fix & Automated Meetup Test Suite
+**Goal:** Eliminate Linux AppImage `Invalid constraint` failures on microphone and webcam tests, automate manual meetup checks, and add lightweight offline hardware verification tests.
+
+- [x] **Mic & Webcam Linux AppImage Fix:** Enabled WebKitGTK `set_enable_media_stream`/`UserMediaPermissionRequest` in `apps/desktop/src-tauri/src/lib.rs`, added progressive `getUserMedia` fallbacks, and implemented zero-crate native Linux audio (`pw-record --raw`/`parec`/`arecord` with sanitized `LD_LIBRARY_PATH`) and pure-Rust V4L2 (`/dev/video*` `MJPEG`/`YUYV→BMP`) backends in `apps/desktop/src-tauri/src/meetup_hw.rs`
+- [x] **Automate Existing Meetup Tests:** Added 3.5s Goertzel acoustic speaker-to-mic loopback (`AudioMicTester.svelte`), automated non-black webcam liveness & trackpad milestone tracking (`WebcamTrackpadTester.svelte`), auto-scored persisted `ThermalStressResult` (`ThermalStressTester.svelte`), inline EDID refresh comparison (`MeetupTestsView.svelte`), auto-flagged chatter/stuck keys (`KeyboardTester.svelte`), and auto-assessed `PowerDrainTester.svelte`
+- [x] **New Lightweight Meetup Tests & Suite Runner:** Added `StorageBenchTester.svelte` (32 MiB seq/4K/stall bench), `GpuSanityTester.svelte` (3s WebGL2 hardware/artifact check), `PortHotplugTester.svelte` (live USB link-speed/display/SD/AC hot-plug watcher), `WirelessLiveTester.svelte` (100% offline Wi-Fi RSSI/AP/Bluetooth check), and the one-click **Automated meetup suite** bar in `MeetupTestsView.svelte`
+- [x] **Schema, Verdict & Exports:** Extended `PhysicalChecklist` in `.agents/DATA_SCHEMA.md` & `crates/core/src/schema.rs`, added automated failure rules in `crates/core/src/verdict.rs`, and surfaced results in Markdown/HTML/PNG exports

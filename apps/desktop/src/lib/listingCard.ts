@@ -348,6 +348,15 @@ export function renderListingCardCanvas(
     if (chk.webcam_passed !== null) {
       badges.push(`Webcam: ${chk.webcam_passed ? "Pass" : "Issue"}`);
     }
+    if (chk.storage_bench) {
+      badges.push(`SSD: ${Math.round(chk.storage_bench.seq_read_mb_s)} MB/s`);
+    }
+    if (chk.gpu_sanity) {
+      badges.push(`GPU 3D: ${chk.gpu_sanity.passed ? "Pass" : "Issue"}`);
+    }
+    if (chk.thermal_stress) {
+      badges.push(`Thermal: ${chk.thermal_stress.passed ? "Pass" : "Warn"}`);
+    }
     if (chk.ports_checked.length > 0) {
       badges.push(`Ports: ${chk.ports_checked.join(", ")}`);
     }

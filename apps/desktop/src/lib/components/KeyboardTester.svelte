@@ -113,27 +113,48 @@
   let activeCodes = $state<string[]>([]);
   let testedCodes = $state<string[]>([]);
   let chatterWarnings = $state<string[]>([]);
+  let stuckWarnings = $state<string[]>([]);
   let lastKeyLabel = $state("Start capture then type");
   let lastDownTs: Record<string, number> = {};
+  let holdStartTs: Record<string, number> = {};
 
   function handleKeyDown(e: KeyboardEvent) {
     if (!captureActive) return;
     e.preventDefault();
     const code = e.code;
+    const now = performance.now();
     lastKeyLabel = `${code} (${e.key === " " ? "Space" : e.key})`;
     if (!activeCodes.includes(code)) {
       activeCodes = [...activeCodes, code];
+      holdStartTs[code] = now;
+    } else if (
+      holdStartTs[code] !== undefined &&
+      now - holdStartTs[code] > 2500 &&
+      !stuckWarnings.includes(code)
+    ) {
+      stuckWarnings = [...stuckWarnings, code];
+      onSetStatus(false);
     }
     if (!testedCodes.includes(code)) {
       testedCodes = [...testedCodes, code];
+      if (
+        status === null &&
+        chatterWarnings.length === 0 &&
+        stuckWarnings.length === 0 &&
+        testedCodes.length >= 20 &&
+        testedCodes.includes("Space") &&
+        testedCodes.includes("Enter")
+      ) {
+        onSetStatus(true);
+      }
     }
 
     if (!e.repeat) {
       playKeyTick();
-      const now = performance.now();
       const prev = lastDownTs[code];
       if (prev !== undefined && now - prev < 35 && !chatterWarnings.includes(code)) {
         chatterWarnings = [...chatterWarnings, code];
+        onSetStatus(false);
       }
       lastDownTs[code] = now;
     }
@@ -143,13 +164,16 @@
     if (!captureActive) return;
     e.preventDefault();
     activeCodes = activeCodes.filter((c) => c !== e.code);
+    delete holdStartTs[e.code];
   }
 
   function resetKeys() {
     activeCodes = [];
     testedCodes = [];
     chatterWarnings = [];
+    stuckWarnings = [];
     lastDownTs = {};
+    holdStartTs = {};
     lastKeyLabel = "Reset — press keys to test";
   }
 </script>
@@ -221,6 +245,15 @@
       style="color: var(--status-yellow);"
     >
       Possible key chatter (&lt;35 ms double trigger): {chatterWarnings.join(", ")}
+    </p>
+  {/if}
+
+  {#if stuckWarnings.length > 0}
+    <p
+      class="mono-telemetry rounded-lg border border-[var(--status-red-border)] bg-[var(--status-red-tint)] px-3 py-2 text-[12px]"
+      style="color: var(--status-red);"
+    >
+      Stuck key detected (&gt;2.5s continuous hold): {stuckWarnings.join(", ")}
     </p>
   {/if}
 

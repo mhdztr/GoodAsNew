@@ -194,3 +194,12 @@ All additions below MUST be optional (`Option<T>` with `#[serde(default)]`) so e
 
 ### Track C Extensions (`v1.4.0`)
 - **`InventoryCsvRow`**: Flattened projection of `SystemReport` + `Verdict` + `ReportFingerprint` for RFC-4180 batch inventory CSV export.
+
+### Automated Meetup Test Extensions (`v1.5.0`)
+- **`PhysicalChecklist` additions** (all `Option<T>` / `#[serde(default)]` for backward compatibility):
+  - `thermal_stress`: `Option<ThermalStressResult>` (`duration_secs`, `start_temp_c`, `peak_temp_c`, `max_fan_rpm`, `throttled`, `passed`)
+  - `storage_bench`: `Option<StorageBenchResult>` (`seq_read_mb_s`, `seq_write_mb_s`, `random_4k_avg_ms`, `max_stall_ms`, `bytes_tested`, `passed`)
+  - `gpu_sanity`: `Option<GpuSanityResult>` (`renderer`, `avg_fps`, `software_fallback`, `context_lost`, `gl_errors`, `passed`)
+  - `audio_loopback`: `Option<AudioLoopbackResult>` (`backend`, `noise_floor_pct`, `left_detected`, `right_detected`, `bass_detected`, `peak_mic_pct`, `passed`)
+  - `wireless_check`: `Option<WirelessCheckResult>` (`wifi_rssi_dbm`, `wifi_link_speed_mbps`, `visible_networks`, `bluetooth_healthy`, `passed`)
+  - `usb_ports_verified`: `Vec<UsbPortCheck>` (`label`, `speed_mbps`)

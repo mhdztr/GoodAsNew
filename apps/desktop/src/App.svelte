@@ -394,6 +394,7 @@
             <div class="bench-enter">
               <MeetupTestsView
                 checklist={scan.report.physical_checklist}
+                expectedRefreshHz={scan.report.displays.find((d) => d.is_internal)?.refresh_hz ?? scan.report.displays[0]?.refresh_hz ?? null}
                 onSaveChecklist={handleSaveChecklist}
                 onOpenListingCard={() => {
                   showListingCard = true;

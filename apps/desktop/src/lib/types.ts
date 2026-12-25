@@ -240,6 +240,101 @@ export interface RamSweepStatus {
   result: RamSweepResult | null;
 }
 
+export interface ThermalStressResult {
+  duration_secs: number;
+  start_temp_c: number | null;
+  peak_temp_c: number | null;
+  max_fan_rpm: number | null;
+  throttled: boolean;
+  passed: boolean;
+}
+
+export interface StorageBenchResult {
+  seq_read_mb_s: number;
+  seq_write_mb_s: number;
+  random_4k_avg_ms: number;
+  max_stall_ms: number;
+  bytes_tested: number;
+  passed: boolean;
+}
+
+export interface GpuSanityResult {
+  renderer: string;
+  avg_fps: number;
+  software_fallback: boolean;
+  context_lost: boolean;
+  gl_errors: number;
+  passed: boolean;
+}
+
+export interface AudioLoopbackResult {
+  backend: string;
+  noise_floor_pct: number;
+  left_detected: boolean;
+  right_detected: boolean;
+  bass_detected: boolean;
+  peak_mic_pct: number;
+  passed: boolean;
+}
+
+export interface WirelessCheckResult {
+  wifi_rssi_dbm: number | null;
+  wifi_link_speed_mbps: number | null;
+  visible_networks: number | null;
+  bluetooth_healthy: boolean | null;
+  passed: boolean;
+}
+
+export interface UsbPortCheck {
+  label: string;
+  speed_mbps: number | null;
+}
+
+export interface AudioHardwareInfo {
+  cards: string[];
+  native_backend: string | null;
+}
+
+export interface MicMeterStatus {
+  running: boolean;
+  backend: string;
+  level_pct: number;
+  peak_pct: number;
+  tone_ratio: number;
+  error: string | null;
+}
+
+export interface CameraDeviceInfo {
+  path: string;
+  name: string;
+  driver: string;
+}
+
+export interface CameraFrameResponse {
+  running: boolean;
+  device_name: string | null;
+  width: number;
+  height: number;
+  format: string;
+  frame_seq: number;
+  data_url: string | null;
+  error: string | null;
+}
+
+export interface ConnectedUsbDevice {
+  id: string;
+  label: string;
+  speed_mbps: number | null;
+}
+
+export interface PortsSnapshot {
+  usb_devices: ConnectedUsbDevice[];
+  external_displays: string[];
+  ac_connected: boolean | null;
+  audio_cards: string[];
+  sd_cards_present: number;
+}
+
 export interface PhysicalChecklist {
   dead_pixels_passed: boolean | null;
   keyboard_passed: boolean | null;
@@ -251,6 +346,12 @@ export interface PhysicalChecklist {
   touchscreen_passed?: boolean | null;
   display_measured_hz?: number | null;
   ram_sweep?: RamSweepResult | null;
+  thermal_stress?: ThermalStressResult | null;
+  storage_bench?: StorageBenchResult | null;
+  gpu_sanity?: GpuSanityResult | null;
+  audio_loopback?: AudioLoopbackResult | null;
+  wireless_check?: WirelessCheckResult | null;
+  usb_ports_verified?: UsbPortCheck[];
 }
 
 export interface SystemReport {
@@ -307,6 +408,7 @@ export interface ThermalSample {
   sec: number;
   cpu_temp_c: number | null;
   max_fan_rpm: number | null;
+  throttled?: boolean;
 }
 
 export interface StressStatus {
@@ -314,6 +416,7 @@ export interface StressStatus {
   elapsed_secs: number;
   duration_secs: number;
   samples: ThermalSample[];
+  summary?: ThermalStressResult | null;
 }
 
 export interface PowerSample {

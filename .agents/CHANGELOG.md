@@ -7,6 +7,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ## [Unreleased]
 
+### Fixed (2026-12-25 — Linux AppImage Mic & Webcam `"Invalid constraint"` Error)
+- **WebKitGTK MediaStream + Progressive Constraints:** Enabled Linux WebKitGTK `set_enable_media_stream(true)` / `set_enable_webrtc(true)` and automatic `UserMediaPermissionRequest` approval in `apps/desktop/src-tauri/src/lib.rs`, plus progressive `getUserMedia` constraint fallbacks in `AudioMicTester.svelte` and `WebcamTrackpadTester.svelte`.
+- **Zero-Crate Native Linux Audio & V4L2 Webcam Fallbacks:** Added `apps/desktop/src-tauri/src/meetup_hw.rs` providing native Linux microphone capture (`pw-record --raw` / `parec` / `arecord` with sanitized `LD_LIBRARY_PATH` for AppImages + pure-Rust Goertzel tone detector) and pure-Rust Linux V4L2 `/dev/video*` live webcam streaming (`MJPEG` + `YUYV`-to-`BMP`), seamlessly catching WebKitGTK AppImage `Invalid constraint` failures.
+
+### Added (2026-12-25 — Automated Meetup Tests & Expanded Meetup Suite)
+- **One-Click Automated Meetup Suite:** Added a unified runner at the top of `MeetupTestsView.svelte` orchestrating inline display refresh-rate vs EDID measurement, storage speed/stall bench, 64 MiB RAM sweep, WebGL2 GPU sanity check, offline wireless/Bluetooth radio check, quick webcam liveness, and optional acoustic loopback + 15s thermal burst.
+- **New Lightweight Automated Tests:**
+  - `StorageBenchTester.svelte` (`run_storage_bench`): 32 MiB incompressible temp-file sequential read/write + 256 random 4K read latency & stall detector (`std::fs`, RAII cleanup).
+  - `GpuSanityTester.svelte`: 3-second vanilla WebGL2 shader & stability check catching driver crashes, context loss, or software rendering fallbacks.
+  - `PortHotplugTester.svelte` (`probe_ports_snapshot`): Live hot-plug watcher automatically verifying USB ports (with negotiated link speed), external displays, SD cards, and AC/USB-C charger connections.
+  - `WirelessLiveTester.svelte` (`probe_wireless_live`): 100% offline Wi-Fi RSSI, visible nearby AP count, and Bluetooth controller live sanity check.
+- **Automated Upgrades to Existing Tests:** Added 3.5s automated speaker-to-mic acoustic loopback (`AudioMicTester.svelte`), automatic non-black webcam liveness & trackpad milestone tracking (`WebcamTrackpadTester.svelte`), persisted auto-scored `ThermalStressResult` (`ThermalStressTester.svelte`), automatic `PowerDrainTester.svelte` status classification, and automatic stuck-key/chatter failure flagging (`KeyboardTester.svelte`).
+- **Schema, Verdict & Export Integration:** Extended `PhysicalChecklist` (`crates/core/src/schema.rs` and `.agents/DATA_SCHEMA.md`) with backward-compatible `thermal_stress`, `storage_bench`, `gpu_sanity`, `audio_loopback`, `wireless_check`, and `usb_ports_verified`, wired `THERMAL_STRESS_THROTTLE`, `STORAGE_BENCH_SLOW_OR_STALLED`, `GPU_SANITY_FAILED`, and `GPU_SANITY_SOFTWARE_FALLBACK` into `crates/core/src/verdict.rs`, and updated Markdown/HTML/PNG exports.
+
 ---
 
 ## [1.2.0] - 2026-12-13

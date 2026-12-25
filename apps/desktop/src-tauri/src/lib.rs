@@ -4,14 +4,21 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+mod meetup_hw;
+
 use goodasnew_core::{
     HardwareProbe, NegotiationEstimate, PhysicalChecklist, PowerDrainResult, PrivilegeTier,
-    RamSweepResult, ReportComparison, SystemReport, Verdict, VerdictZone, attach_fingerprint,
-    compare_reports, compute_fingerprint, estimate_negotiation, evaluate_verdict, export_html,
-    export_inventory_csv, export_markdown, redact_report, verify_fingerprint,
+    RamSweepResult, ReportComparison, StorageBenchResult, SystemReport, ThermalStressResult,
+    Verdict, VerdictZone, WirelessCheckResult, attach_fingerprint, compare_reports,
+    compute_fingerprint, estimate_negotiation, evaluate_verdict, export_html, export_inventory_csv,
+    export_markdown, redact_report, verify_fingerprint,
+};
+use meetup_hw::{
+    AudioHardwareInfo, CameraDeviceInfo, CameraFrameResponse, CameraInner, MicMeterInner,
+    MicMeterStatus, PortsSnapshot,
 };
 use serde::{Deserialize, Serialize};
-use tauri::State;
+use tauri::{Manager, State};
 
 /// Single telemetry sample captured during the 20-second thermal & fan check.
 #[derive(Debug, Clone, Serialize)]
@@ -19,6 +26,7 @@ pub struct ThermalSample {
     pub sec: u8,
     pub cpu_temp_c: Option<f32>,
     pub max_fan_rpm: Option<u32>,
+    pub throttled: bool,
 }
 
 /// Live status of the optional bounded CPU thermal stress check.
@@ -28,6 +36,7 @@ pub struct StressStatus {
     pub elapsed_secs: u8,
     pub duration_secs: u8,
     pub samples: Vec<ThermalSample>,
+    pub summary: Option<ThermalStressResult>,
 }
 
 pub struct StressInner {
@@ -155,13 +164,15 @@ pub struct HistoryEntry {
     pub receipt_code: Option<String>,
 }
 
-/// Cached raw inspection report, thermal stress state, power drain test, and RAM sweep state.
+/// Cached raw inspection report, thermal stress state, power drain test, RAM sweep, mic, and camera state.
 #[derive(Default)]
 pub struct AppState {
     pub last_raw_report: Mutex<Option<SystemReport>>,
     pub stress: Arc<Mutex<StressInner>>,
     pub power_test: Arc<Mutex<PowerTestInner>>,
     pub ram_sweep: Arc<Mutex<RamSweepInner>>,
+    pub mic: Arc<Mutex<MicMeterInner>>,
+    pub camera: Arc<Mutex<CameraInner>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -253,6 +264,38 @@ fn parse_report_json(raw: &str) -> Result<SystemReport, String> {
     }
     serde_json::from_str::<SystemReport>(raw)
         .map_err(|err| format!("invalid GoodAsNew JSON snapshot: {err}"))
+}
+
+fn summarize_thermal_samples(
+    samples: &[ThermalSample],
+    elapsed: u8,
+) -> Option<ThermalStressResult> {
+    if samples.is_empty() {
+        return None;
+    }
+    let start_temp_c = samples.iter().find_map(|s| s.cpu_temp_c);
+    let peak_temp_c = samples
+        .iter()
+        .filter_map(|s| s.cpu_temp_c)
+        .fold(None, |acc: Option<f32>, t| {
+            Some(acc.map_or(t, |cur| cur.max(t)))
+        });
+    let max_fan_rpm = samples.iter().filter_map(|s| s.max_fan_rpm).max();
+    let throttled = samples.iter().any(|s| s.throttled);
+    let hot_fail = peak_temp_c.is_some_and(|t| t >= 96.0);
+    let dead_fan = samples.iter().any(|s| s.max_fan_rpm.is_some())
+        && max_fan_rpm == Some(0)
+        && peak_temp_c.is_some_and(|t| t >= 75.0);
+    let passed = !throttled && !hot_fail && !dead_fan;
+
+    Some(ThermalStressResult {
+        duration_secs: elapsed,
+        start_temp_c,
+        peak_temp_c,
+        max_fan_rpm,
+        throttled,
+        passed,
+    })
 }
 
 fn summarize_power_samples(samples: &[PowerSample], elapsed: u16) -> Option<PowerDrainResult> {
@@ -687,12 +730,14 @@ fn start_stress_burst(duration_secs: u8, state: State<'_, AppState>) -> Result<(
                         sec,
                         cpu_temp_c: thermals.cpu_temp_c,
                         max_fan_rpm: max_fan,
+                        throttled: thermals.thermal_throttling == Some(true),
                     }
                 }
                 Err(_) => ThermalSample {
                     sec,
                     cpu_temp_c: None,
                     max_fan_rpm: None,
+                    throttled: false,
                 },
             };
 
@@ -732,11 +777,13 @@ fn get_stress_status(state: State<'_, AppState>) -> Result<StressStatus, String>
         .stress
         .lock()
         .map_err(|_| "stress state lock poisoned".to_string())?;
+    let summary = summarize_thermal_samples(&guard.samples, guard.elapsed_secs);
     Ok(StressStatus {
         running: guard.running,
         elapsed_secs: guard.elapsed_secs,
         duration_secs: guard.duration_secs,
         samples: guard.samples.clone(),
+        summary,
     })
 }
 
@@ -1363,10 +1410,181 @@ fn export_history_csv() -> Result<String, String> {
     Ok(export_inventory_csv(&batch))
 }
 
+#[tauri::command]
+fn probe_audio_devices() -> AudioHardwareInfo {
+    meetup_hw::probe_audio_hardware()
+}
+
+#[tauri::command]
+fn start_mic_meter(
+    target_freq_hz: Option<f32>,
+    state: State<'_, AppState>,
+) -> Result<String, String> {
+    meetup_hw::start_native_mic_meter(Arc::clone(&state.mic), target_freq_hz)
+}
+
+#[tauri::command]
+fn set_mic_target_freq(
+    target_freq_hz: Option<f32>,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let mut guard = state
+        .mic
+        .lock()
+        .map_err(|_| "mic state lock poisoned".to_string())?;
+    guard.target_freq_hz = target_freq_hz;
+    Ok(())
+}
+
+#[tauri::command]
+fn get_mic_meter_status(state: State<'_, AppState>) -> Result<MicMeterStatus, String> {
+    let guard = state
+        .mic
+        .lock()
+        .map_err(|_| "mic state lock poisoned".to_string())?;
+    Ok(MicMeterStatus {
+        running: guard.running,
+        backend: guard.backend.clone(),
+        level_pct: guard.level_pct,
+        peak_pct: guard.peak_pct,
+        tone_ratio: guard.tone_ratio,
+        error: guard.error.clone(),
+    })
+}
+
+#[tauri::command]
+fn stop_mic_meter(state: State<'_, AppState>) -> Result<(), String> {
+    let mut guard = state
+        .mic
+        .lock()
+        .map_err(|_| "mic state lock poisoned".to_string())?;
+    guard.cancel.store(true, Ordering::SeqCst);
+    guard.running = false;
+    guard.level_pct = 0;
+    Ok(())
+}
+
+#[tauri::command]
+fn probe_cameras() -> Vec<CameraDeviceInfo> {
+    meetup_hw::probe_cameras()
+}
+
+#[tauri::command]
+fn start_camera_stream(state: State<'_, AppState>) -> Result<CameraDeviceInfo, String> {
+    meetup_hw::start_native_camera_stream(Arc::clone(&state.camera))
+}
+
+#[tauri::command]
+fn get_camera_frame(state: State<'_, AppState>) -> Result<CameraFrameResponse, String> {
+    let guard = state
+        .camera
+        .lock()
+        .map_err(|_| "camera state lock poisoned".to_string())?;
+    Ok(CameraFrameResponse {
+        running: guard.running,
+        device_name: guard.device_name.clone(),
+        width: guard.width,
+        height: guard.height,
+        format: guard.format.clone(),
+        frame_seq: guard.frame_seq,
+        data_url: guard.data_url.clone(),
+        error: guard.error.clone(),
+    })
+}
+
+#[tauri::command]
+fn stop_camera_stream(state: State<'_, AppState>) -> Result<(), String> {
+    let mut guard = state
+        .camera
+        .lock()
+        .map_err(|_| "camera state lock poisoned".to_string())?;
+    guard.cancel.store(true, Ordering::SeqCst);
+    guard.running = false;
+    Ok(())
+}
+
+#[tauri::command]
+async fn run_storage_bench(state: State<'_, AppState>) -> Result<StorageBenchResult, String> {
+    let is_nvme = state
+        .last_raw_report
+        .lock()
+        .ok()
+        .and_then(|g| {
+            g.as_ref().map(|r| {
+                r.storage
+                    .iter()
+                    .any(|d| d.protocol.eq_ignore_ascii_case("nvme"))
+            })
+        })
+        .unwrap_or(false);
+    tauri::async_runtime::spawn_blocking(move || meetup_hw::run_storage_benchmark(is_nvme))
+        .await
+        .map_err(|err| format!("storage benchmark task failed: {err}"))?
+}
+
+#[tauri::command]
+fn probe_ports_snapshot(state: State<'_, AppState>) -> PortsSnapshot {
+    let ac_fallback = state.last_raw_report.lock().ok().and_then(|g| {
+        g.as_ref()
+            .and_then(|r| r.adapter.as_ref().map(|a| a.connected))
+    });
+    meetup_hw::probe_ports_snapshot(ac_fallback)
+}
+
+#[tauri::command]
+async fn probe_wireless_live(state: State<'_, AppState>) -> Result<WirelessCheckResult, String> {
+    let (rssi, speed, bt) = state
+        .last_raw_report
+        .lock()
+        .ok()
+        .and_then(|g| {
+            g.as_ref().map(|r| {
+                (
+                    r.network.wifi_rssi_dbm,
+                    r.network.wifi_link_speed_mbps,
+                    r.network.bluetooth_healthy,
+                )
+            })
+        })
+        .unwrap_or((None, None, None));
+    tauri::async_runtime::spawn_blocking(move || meetup_hw::probe_wireless_live(rssi, speed, bt))
+        .await
+        .map_err(|err| format!("wireless probe task failed: {err}"))
+}
+
+#[cfg(target_os = "linux")]
+fn configure_linux_media_permissions(app: &tauri::App) {
+    use webkit2gtk::glib::object::ObjectExt;
+    use webkit2gtk::{PermissionRequestExt, SettingsExt, UserMediaPermissionRequest, WebViewExt};
+
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.with_webview(|wv| {
+            let view = wv.inner();
+            if let Some(settings) = view.settings() {
+                settings.set_enable_media_stream(true);
+                settings.set_enable_webrtc(true);
+            }
+            view.connect_permission_request(|_, req| {
+                if req.is::<UserMediaPermissionRequest>() {
+                    req.allow();
+                    return true;
+                }
+                false
+            });
+        });
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .manage(AppState::default())
+        .setup(|app| {
+            #[cfg(target_os = "linux")]
+            configure_linux_media_permissions(app);
+            let _ = app;
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             run_scan,
             run_elevated_scan,
@@ -1383,6 +1601,18 @@ pub fn run() {
             start_ram_sweep,
             get_ram_sweep_status,
             stop_ram_sweep,
+            probe_audio_devices,
+            start_mic_meter,
+            set_mic_target_freq,
+            get_mic_meter_status,
+            stop_mic_meter,
+            probe_cameras,
+            start_camera_stream,
+            get_camera_frame,
+            stop_camera_stream,
+            run_storage_bench,
+            probe_ports_snapshot,
+            probe_wireless_live,
             compare_with_fixture,
             compare_with_json,
             compare_with_history,

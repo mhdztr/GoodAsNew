@@ -55,16 +55,17 @@
     }
   }
 
-  async function handleStart() {
+  async function handleStart(overrideMib?: number) {
     errorMsg = null;
+    const chosenMib = overrideMib ?? sizeMib;
     try {
-      await startRamSweep(sizeMib);
+      await startRamSweep(chosenMib);
       status = {
         running: true,
         pass: 1,
         total_passes: 3,
         progress_pct: 5,
-        bytes_tested: sizeMib * 1024 * 1024,
+        bytes_tested: chosenMib * 1024 * 1024,
         bit_errors: 0,
         result: null,
       };
@@ -74,6 +75,15 @@
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : String(err);
     }
+  }
+
+  export async function runSweepAndWait(overrideMib = 64): Promise<RamSweepResult | null> {
+    await handleStart(overrideMib);
+    const deadline = performance.now() + 25_000;
+    while (status.running && performance.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    return status.result ?? savedResult;
   }
 
   async function handleStop() {
@@ -116,7 +126,7 @@
 
         <button
           type="button"
-          onclick={handleStart}
+          onclick={() => void handleStart()}
           class="pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--accent-btn-bg)] px-3 text-[12px] font-medium text-[var(--accent-btn-fg)] hover:opacity-90"
         >
           <Play size={12} strokeWidth={1.75} />

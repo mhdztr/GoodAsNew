@@ -1,20 +1,27 @@
 import { invoke } from "@tauri-apps/api/core";
 import { redactReportClient } from "./format";
 import type {
+  AudioHardwareInfo,
+  CameraDeviceInfo,
+  CameraFrameResponse,
   FixtureMeta,
   HistoryEntry,
+  MicMeterStatus,
   NegotiationEstimate,
   PhysicalChecklist,
+  PortsSnapshot,
   PowerSample,
   PowerTestStatus,
   RamSweepStatus,
   ReportComparison,
   ScanResult,
+  StorageBenchResult,
   StressStatus,
   SystemReport,
   ThermalSample,
   Verdict,
   VerifyResult,
+  WirelessCheckResult,
 } from "./types";
 
 import mintThinkpad from "../../../../fixtures/mint_thinkpad_t14.json";
@@ -234,12 +241,24 @@ export async function startStressBurst(durationSecs = 20): Promise<void> {
       sec: nextSec,
       cpu_temp_c: Number((baseTemp + tempRise).toFixed(1)),
       max_fan_rpm: Math.round(baseFan + fanRise),
+      throttled: false,
     };
+    const nextSamples = [...browserStressState.samples, sample];
+    const peakTemp = Math.max(...nextSamples.map((s) => s.cpu_temp_c ?? 0));
+    const maxFan = Math.max(...nextSamples.map((s) => s.max_fan_rpm ?? 0));
     browserStressState = {
       running: nextSec < dur,
       elapsed_secs: nextSec,
       duration_secs: dur,
-      samples: [...browserStressState.samples, sample],
+      samples: nextSamples,
+      summary: {
+        duration_secs: nextSec,
+        start_temp_c: baseTemp,
+        peak_temp_c: peakTemp,
+        max_fan_rpm: maxFan,
+        throttled: false,
+        passed: peakTemp < 96,
+      },
     };
     if (nextSec >= dur && browserStressTimer) {
       clearInterval(browserStressTimer);
@@ -554,5 +573,122 @@ export async function exportHistoryCsv(): Promise<string> {
     return invoke<string>("export_history_csv");
   }
   return "timestamp,model,serial,cpu,ram_gb,ram_slots,storage_gb,ssd_life_pct,battery_pct,battery_cycles,ownership_lock,verdict_zone,score,receipt_code\n";
+}
+
+export async function probeAudioDevices(): Promise<AudioHardwareInfo> {
+  if (isTauriRuntime()) {
+    return invoke<AudioHardwareInfo>("probe_audio_devices");
+  }
+  return { cards: ["Browser audio"], native_backend: null };
+}
+
+export async function startMicMeter(targetFreqHz: number | null = null): Promise<string> {
+  if (isTauriRuntime()) {
+    return invoke<string>("start_mic_meter", { targetFreqHz });
+  }
+  throw new Error("Native mic meter requires the desktop app");
+}
+
+export async function setMicTargetFreq(targetFreqHz: number | null): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke<void>("set_mic_target_freq", { targetFreqHz });
+  }
+}
+
+export async function getMicMeterStatus(): Promise<MicMeterStatus> {
+  if (isTauriRuntime()) {
+    return invoke<MicMeterStatus>("get_mic_meter_status");
+  }
+  return {
+    running: false,
+    backend: "none",
+    level_pct: 0,
+    peak_pct: 0,
+    tone_ratio: 0,
+    error: null,
+  };
+}
+
+export async function stopMicMeter(): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke<void>("stop_mic_meter");
+  }
+}
+
+export async function probeCameras(): Promise<CameraDeviceInfo[]> {
+  if (isTauriRuntime()) {
+    return invoke<CameraDeviceInfo[]>("probe_cameras");
+  }
+  return [];
+}
+
+export async function startCameraStream(): Promise<CameraDeviceInfo> {
+  if (isTauriRuntime()) {
+    return invoke<CameraDeviceInfo>("start_camera_stream");
+  }
+  throw new Error("Native camera stream requires the desktop app");
+}
+
+export async function getCameraFrame(): Promise<CameraFrameResponse> {
+  if (isTauriRuntime()) {
+    return invoke<CameraFrameResponse>("get_camera_frame");
+  }
+  return {
+    running: false,
+    device_name: null,
+    width: 0,
+    height: 0,
+    format: "",
+    frame_seq: 0,
+    data_url: null,
+    error: null,
+  };
+}
+
+export async function stopCameraStream(): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke<void>("stop_camera_stream");
+  }
+}
+
+export async function runStorageBench(): Promise<StorageBenchResult> {
+  if (isTauriRuntime()) {
+    return invoke<StorageBenchResult>("run_storage_bench");
+  }
+  await new Promise((r) => setTimeout(r, 600));
+  return {
+    seq_read_mb_s: 1840.2,
+    seq_write_mb_s: 920.5,
+    random_4k_avg_ms: 0.14,
+    max_stall_ms: 4.8,
+    bytes_tested: 32 * 1024 * 1024,
+    passed: true,
+  };
+}
+
+export async function probePortsSnapshot(): Promise<PortsSnapshot> {
+  if (isTauriRuntime()) {
+    return invoke<PortsSnapshot>("probe_ports_snapshot");
+  }
+  return {
+    usb_devices: [{ id: "1-2", label: "GoodAsNew USB Flash Drive", speed_mbps: 5000 }],
+    external_displays: [],
+    ac_connected: browserCachedRaw?.report.adapter?.connected ?? true,
+    audio_cards: ["HDA Intel PCH"],
+    sd_cards_present: 0,
+  };
+}
+
+export async function probeWirelessLive(): Promise<WirelessCheckResult> {
+  if (isTauriRuntime()) {
+    return invoke<WirelessCheckResult>("probe_wireless_live");
+  }
+  return {
+    wifi_rssi_dbm: browserCachedRaw?.report.network.wifi_rssi_dbm ?? -54,
+    wifi_link_speed_mbps: browserCachedRaw?.report.network.wifi_link_speed_mbps ?? 866,
+    visible_networks: 6,
+    bluetooth_healthy: browserCachedRaw?.report.network.bluetooth_healthy ?? true,
+    passed: true,
+  };
 }
 

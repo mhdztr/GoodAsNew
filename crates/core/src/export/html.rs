@@ -309,6 +309,61 @@ pub fn export_html(report: &SystemReport, verdict: &Verdict) -> String {
                 )
             })
             .unwrap_or_default();
+        let thermal_row = chk
+            .thermal_stress
+            .as_ref()
+            .map(|ts| {
+                let peak = ts
+                    .peak_temp_c
+                    .map_or_else(|| "n/a".to_string(), |t| format!("{t:.1}°C"));
+                let fan = ts
+                    .max_fan_rpm
+                    .map_or_else(|| "n/a".to_string(), |r| format!("{r} RPM"));
+                format!(
+                    r#"<tr><td>Thermal stress ({}s)</td><td class="mono">{} · Peak {peak} · Fan {fan}</td></tr>"#,
+                    ts.duration_secs,
+                    if ts.passed { "Passed" } else { "Warning" }
+                )
+            })
+            .unwrap_or_default();
+        let storage_row = chk
+            .storage_bench
+            .as_ref()
+            .map(|sb| {
+                format!(
+                    r#"<tr><td>Storage speed check</td><td class="mono">{} · {:.0} MB/s R · {:.0} MB/s W · {:.0} ms stall</td></tr>"#,
+                    if sb.passed { "Passed" } else { "Slow/Stalled" },
+                    sb.seq_read_mb_s,
+                    sb.seq_write_mb_s,
+                    sb.max_stall_ms
+                )
+            })
+            .unwrap_or_default();
+        let gpu_row = chk
+            .gpu_sanity
+            .as_ref()
+            .map(|g| {
+                format!(
+                    r#"<tr><td>GPU 3D sanity</td><td class="mono">{} · {} ({:.0} FPS)</td></tr>"#,
+                    if g.passed { "Passed" } else { "Issue" },
+                    escape_html(&g.renderer),
+                    g.avg_fps
+                )
+            })
+            .unwrap_or_default();
+        let wireless_row = chk
+            .wireless_check
+            .as_ref()
+            .map(|w| {
+                let rssi = w
+                    .wifi_rssi_dbm
+                    .map_or_else(|| "n/a".to_string(), |r| format!("{r} dBm"));
+                format!(
+                    r#"<tr><td>Wireless &amp; Bluetooth</td><td class="mono">{} · Wi-Fi {rssi}</td></tr>"#,
+                    if w.passed { "Passed" } else { "Warning" }
+                )
+            })
+            .unwrap_or_default();
         let notes_row = chk
             .notes
             .as_deref()
@@ -328,6 +383,10 @@ pub fn export_html(report: &SystemReport, verdict: &Verdict) -> String {
       <tr><td>Ports &amp; body</td><td>{ports}</td></tr>
       {power_row}
       {ram_row}
+      {thermal_row}
+      {storage_row}
+      {gpu_row}
+      {wireless_row}
       {touch_row}
       {notes_row}
     </tbody>

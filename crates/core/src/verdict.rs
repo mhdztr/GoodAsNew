@@ -617,6 +617,109 @@ fn check_physical_tests(report: &SystemReport, findings: &mut Vec<Finding>) {
             leverage_note: Some("Price in a replacement battery pack before buying.".to_string()),
         });
     }
+
+    if let Some(ts) = chk.thermal_stress.as_ref()
+        && !ts.passed
+    {
+        let severe = ts.throttled || ts.peak_temp_c.is_some_and(|t| t >= 96.0);
+        findings.push(Finding {
+            id: "THERMAL_STRESS_THROTTLE".to_string(),
+            category: "thermals".to_string(),
+            severity: if severe {
+                FindingSeverity::Warning
+            } else {
+                FindingSeverity::Info
+            },
+            fixability: Fixability::CheapAndEasy,
+            title: match ts.peak_temp_c {
+                Some(peak) => format!("Thermal stress check peaked at {peak:.0}°C"),
+                None => "Thermal stress check flagged cooling concern".to_string(),
+            },
+            detail: format!(
+                "During the {}s burst, cooling struggled{}{}.",
+                ts.duration_secs,
+                if ts.throttled {
+                    " and hit active thermal throttling"
+                } else {
+                    ""
+                },
+                ts.max_fan_rpm
+                    .map(|r| format!(" (max fan {r} RPM)"))
+                    .unwrap_or_default()
+            ),
+            leverage_note: Some(
+                "Listen for fan rattle and budget for dust cleaning plus fresh thermal paste."
+                    .to_string(),
+            ),
+        });
+    }
+
+    if let Some(sb) = chk.storage_bench.as_ref()
+        && !sb.passed
+    {
+        findings.push(Finding {
+            id: "STORAGE_BENCH_SLOW_OR_STALLED".to_string(),
+            category: "storage".to_string(),
+            severity: FindingSeverity::Warning,
+            fixability: Fixability::CheapAndEasy,
+            title: format!(
+                "Slow or stalled storage ({:.0} MB/s read, {:.0} ms max stall)",
+                sb.seq_read_mb_s, sb.max_stall_ms
+            ),
+            detail: format!(
+                "Quick storage benchmark measured {:.0} MB/s write / {:.0} MB/s read with {:.1} ms 4K random latency and {:.0} ms peak stall.",
+                sb.seq_write_mb_s, sb.seq_read_mb_s, sb.random_4k_avg_ms, sb.max_stall_ms
+            ),
+            leverage_note: Some(
+                "Can indicate a counterfeit SSD, exhausted QLC cache, or PCIe lane bottleneck."
+                    .to_string(),
+            ),
+        });
+    }
+
+    if let Some(gpu) = chk.gpu_sanity.as_ref()
+        && !gpu.passed
+    {
+        if gpu.context_lost || gpu.gl_errors > 0 {
+            findings.push(Finding {
+                id: "GPU_SANITY_FAILED".to_string(),
+                category: "gpu".to_string(),
+                severity: FindingSeverity::Critical,
+                fixability: Fixability::PermanentOrExpensive,
+                title: "GPU 3D render sanity check failed".to_string(),
+                detail: format!(
+                    "WebGL2 render test on '{}' reported {} ({} GL errors).",
+                    gpu.renderer,
+                    if gpu.context_lost {
+                        "context loss / driver reset"
+                    } else {
+                        "rendering errors"
+                    },
+                    gpu.gl_errors
+                ),
+                leverage_note: Some(
+                    "GPU instability under 3D load points to failing VRAM or GPU solder joints."
+                        .to_string(),
+                ),
+            });
+        } else if gpu.software_fallback {
+            findings.push(Finding {
+                id: "GPU_SANITY_SOFTWARE_FALLBACK".to_string(),
+                category: "gpu".to_string(),
+                severity: FindingSeverity::Warning,
+                fixability: Fixability::ModerateRepair,
+                title: "GPU fell back to software rendering".to_string(),
+                detail: format!(
+                    "3D test ran on software renderer '{}' ({:.0} FPS) instead of hardware acceleration.",
+                    gpu.renderer, gpu.avg_fps
+                ),
+                leverage_note: Some(
+                    "Verify GPU drivers are installed cleanly and hardware acceleration works before buying."
+                        .to_string(),
+                ),
+            });
+        }
+    }
 }
 
 fn check_probe_coverage(report: &SystemReport, findings: &mut Vec<Finding>) {
@@ -1056,6 +1159,55 @@ mod tests {
                 .findings
                 .iter()
                 .any(|f| f.id == "NET_WIFI_WEAK_SIGNAL")
+        );
+
+        let mut gpu_bad = load_fixture("mint_thinkpad_t14.json");
+        gpu_bad.physical_checklist = Some(crate::schema::PhysicalChecklist {
+            gpu_sanity: Some(crate::schema::GpuSanityResult {
+                renderer: "RTX 3050".to_string(),
+                avg_fps: 0.0,
+                software_fallback: false,
+                context_lost: true,
+                gl_errors: 1,
+                passed: false,
+            }),
+            storage_bench: Some(crate::schema::StorageBenchResult {
+                seq_read_mb_s: 120.0,
+                seq_write_mb_s: 45.0,
+                random_4k_avg_ms: 14.0,
+                max_stall_ms: 420.0,
+                bytes_tested: 32 * 1024 * 1024,
+                passed: false,
+            }),
+            thermal_stress: Some(crate::schema::ThermalStressResult {
+                duration_secs: 20,
+                start_temp_c: Some(48.0),
+                peak_temp_c: Some(98.0),
+                max_fan_rpm: Some(4200),
+                throttled: true,
+                passed: false,
+            }),
+            ..Default::default()
+        });
+        let v_meetup = evaluate_verdict(&gpu_bad);
+        assert_eq!(v_meetup.zone, VerdictZone::Red);
+        assert!(
+            v_meetup
+                .findings
+                .iter()
+                .any(|f| f.id == "GPU_SANITY_FAILED")
+        );
+        assert!(
+            v_meetup
+                .findings
+                .iter()
+                .any(|f| f.id == "STORAGE_BENCH_SLOW_OR_STALLED")
+        );
+        assert!(
+            v_meetup
+                .findings
+                .iter()
+                .any(|f| f.id == "THERMAL_STRESS_THROTTLE")
         );
     }
 }

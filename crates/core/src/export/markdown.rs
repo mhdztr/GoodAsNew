@@ -161,6 +161,86 @@ pub fn export_markdown(report: &SystemReport, verdict: &Verdict) -> String {
                 }
             );
         }
+        if let Some(ts) = &chk.thermal_stress {
+            let peak = ts
+                .peak_temp_c
+                .map_or_else(|| "n/a".to_string(), |t| format!("{t:.1}°C"));
+            let fan = ts
+                .max_fan_rpm
+                .map_or_else(|| "n/a".to_string(), |r| format!("{r} RPM"));
+            let _ = writeln!(
+                out,
+                "- **Thermal stress ({}s):** {} (Peak {peak} · Max fan {fan}{})",
+                ts.duration_secs,
+                if ts.passed { "Passed" } else { "Warning" },
+                if ts.throttled { " · Throttled" } else { "" }
+            );
+        }
+        if let Some(sb) = &chk.storage_bench {
+            let _ = writeln!(
+                out,
+                "- **Storage speed check:** {} ({:.0} MB/s read · {:.0} MB/s write · {:.0} ms max stall)",
+                if sb.passed { "Passed" } else { "Slow/Stalled" },
+                sb.seq_read_mb_s,
+                sb.seq_write_mb_s,
+                sb.max_stall_ms
+            );
+        }
+        if let Some(gpu) = &chk.gpu_sanity {
+            let _ = writeln!(
+                out,
+                "- **GPU 3D sanity:** {} ({}, {:.0} FPS{})",
+                if gpu.passed { "Passed" } else { "Issue" },
+                gpu.renderer,
+                gpu.avg_fps,
+                if gpu.software_fallback {
+                    " · Software renderer"
+                } else {
+                    ""
+                }
+            );
+        }
+        if let Some(al) = &chk.audio_loopback {
+            let _ = writeln!(
+                out,
+                "- **Audio acoustic loopback ({}):** {} (L:{} R:{} Bass:{}, Peak {}%)",
+                al.backend,
+                if al.passed { "Passed" } else { "Issue" },
+                if al.left_detected { "ok" } else { "miss" },
+                if al.right_detected { "ok" } else { "miss" },
+                if al.bass_detected { "ok" } else { "miss" },
+                al.peak_mic_pct
+            );
+        }
+        if let Some(wc) = &chk.wireless_check {
+            let rssi = wc
+                .wifi_rssi_dbm
+                .map_or_else(|| "n/a".to_string(), |r| format!("{r} dBm"));
+            let nets = wc
+                .visible_networks
+                .map_or_else(String::new, |n| format!(" · {n} nearby APs"));
+            let _ = writeln!(
+                out,
+                "- **Wireless & Bluetooth live check:** {} (Wi-Fi {rssi}{nets})",
+                if wc.passed { "Passed" } else { "Warning" }
+            );
+        }
+        if !chk.usb_ports_verified.is_empty() {
+            let list: Vec<String> = chk
+                .usb_ports_verified
+                .iter()
+                .map(|p| match p.speed_mbps {
+                    Some(mbps) if mbps >= 1000 => format!("{} ({} Gbps)", p.label, mbps / 1000),
+                    Some(mbps) => format!("{} ({mbps} Mbps)", p.label),
+                    None => p.label.clone(),
+                })
+                .collect();
+            let _ = writeln!(
+                out,
+                "- **Hot-plug USB ports verified:** {}",
+                list.join(", ")
+            );
+        }
         if let Some(notes) = chk
             .notes
             .as_deref()

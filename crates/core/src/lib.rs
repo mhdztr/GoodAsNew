@@ -24,11 +24,12 @@ pub use parsers::smbios::{ParsedSmbios, parse_smbios_table};
 pub use privacy::{mask_mac, mask_serial, redact_report};
 pub use probe::{HardwareProbe, ProbeError};
 pub use schema::{
-    AdapterInfo, BatteryInfo, ComparisonRow, ComparisonWinner, CpuInfo, DisplayInfo, ExpansionSlot,
-    FanReading, Finding, FindingSeverity, Fixability, GpuInfo, IdentityInfo, LockedMetric,
-    MemoryInfo, MemorySlot, NegotiationEstimate, NetworkInfo, PhysicalChecklist, PowerDrainResult,
-    PrivilegeTier, ProbeMeta, RamSweepResult, RawSmartAttr, RepairLineItem, ReportComparison,
-    ReportFingerprint, SecurityInfo, SmartHealth, StorageDrive, SystemReport, ThermalSnapshot,
-    Verdict, VerdictZone,
+    AdapterInfo, AudioLoopbackResult, BatteryInfo, ComparisonRow, ComparisonWinner, CpuInfo,
+    DisplayInfo, ExpansionSlot, FanReading, Finding, FindingSeverity, Fixability, GpuInfo,
+    GpuSanityResult, IdentityInfo, LockedMetric, MemoryInfo, MemorySlot, NegotiationEstimate,
+    NetworkInfo, PhysicalChecklist, PowerDrainResult, PrivilegeTier, ProbeMeta, RamSweepResult,
+    RawSmartAttr, RepairLineItem, ReportComparison, ReportFingerprint, SecurityInfo, SmartHealth,
+    StorageBenchResult, StorageDrive, SystemReport, ThermalSnapshot, ThermalStressResult,
+    UsbPortCheck, Verdict, VerdictZone, WirelessCheckResult,
 };
 pub use verdict::evaluate_verdict;
