@@ -7,7 +7,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ## [Unreleased]
 
-### Fixed (2026-12-25 — Linux AppImage Mic & Webcam `"Invalid constraint"` Error)
+### Fixed (2026-12-25 — Linux AppImage Mic & Webcam `"Invalid constraint"` Error & Cross-Platform Clippy)
+- **Cross-Platform CI Lints:** Scoped Linux-only `tauri::Manager`, `Ordering`, `Duration`, and native-fallback helpers (`encode_base64`, `goertzel_tone_ratio`, `yuyv_to_bmp`) so `cargo clippy --workspace --all-targets -- -D warnings` passes cleanly on Windows and macOS CI runners as well as Linux.
 - **WebKitGTK MediaStream + Progressive Constraints:** Enabled Linux WebKitGTK `set_enable_media_stream(true)` / `set_enable_webrtc(true)` and automatic `UserMediaPermissionRequest` approval in `apps/desktop/src-tauri/src/lib.rs`, plus progressive `getUserMedia` constraint fallbacks in `AudioMicTester.svelte` and `WebcamTrackpadTester.svelte`.
 - **Zero-Crate Native Linux Audio & V4L2 Webcam Fallbacks:** Added `apps/desktop/src-tauri/src/meetup_hw.rs` providing native Linux microphone capture (`pw-record --raw` / `parec` / `arecord` with sanitized `LD_LIBRARY_PATH` for AppImages + pure-Rust Goertzel tone detector) and pure-Rust Linux V4L2 `/dev/video*` live webcam streaming (`MJPEG` + `YUYV`-to-`BMP`), seamlessly catching WebKitGTK AppImage `Invalid constraint` failures.
 

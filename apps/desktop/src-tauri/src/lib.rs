@@ -18,7 +18,7 @@ use meetup_hw::{
     MicMeterStatus, PortsSnapshot,
 };
 use serde::{Deserialize, Serialize};
-use tauri::{Manager, State};
+use tauri::State;
 
 /// Single telemetry sample captured during the 20-second thermal & fan check.
 #[derive(Debug, Clone, Serialize)]
@@ -1554,6 +1554,7 @@ async fn probe_wireless_live(state: State<'_, AppState>) -> Result<WirelessCheck
 
 #[cfg(target_os = "linux")]
 fn configure_linux_media_permissions(app: &tauri::App) {
+    use tauri::Manager;
     use webkit2gtk::glib::object::ObjectExt;
     use webkit2gtk::{PermissionRequestExt, SettingsExt, UserMediaPermissionRequest, WebViewExt};
 

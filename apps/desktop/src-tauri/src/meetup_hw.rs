@@ -7,9 +7,13 @@
 
 use std::io::Read;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
+#[cfg(target_os = "linux")]
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+#[cfg(target_os = "linux")]
+use std::time::Duration;
+use std::time::Instant;
 
 use goodasnew_core::{StorageBenchResult, WirelessCheckResult};
 use serde::Serialize;
@@ -18,8 +22,10 @@ use serde::Serialize;
 // 1. Minimal pure-Rust Base64 encoder (zero extra crate dependency)
 // ---------------------------------------------------------------------------
 
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 const B64_CHARS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn encode_base64(input: &[u8]) -> String {
     let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
     for chunk in input.chunks(3) {
@@ -90,6 +96,7 @@ impl Default for MicMeterInner {
 }
 
 /// Pure-Rust Goertzel power ratio at `target_hz` over `samples` (normalized 0.0..1.0+).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn goertzel_tone_ratio(samples: &[f32], sample_rate: f32, target_hz: f32) -> f32 {
     if samples.len() < 32 || target_hz <= 0.0 || sample_rate <= 0.0 {
         return 0.0;
@@ -387,6 +394,7 @@ impl Default for CameraInner {
 }
 
 /// Converts a raw YUYV (4:2:2) buffer into a valid 24-bit bottom-up BMP image in memory.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn yuyv_to_bmp(yuyv: &[u8], width: u32, height: u32) -> Vec<u8> {
     let w = width as usize;
     let h = height as usize;
@@ -1230,6 +1238,7 @@ mod tests {
         let _ = (cams, wireless);
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     #[ignore = "requires physical Linux webcam and audio input hardware"]
     fn live_linux_mic_and_v4l2_camera_capture_smoke_test() {
