@@ -119,10 +119,10 @@ GoodAsNew/
 
 Download the latest portable binaries, OS installers, and companion CLI from [GitHub Releases](https://github.com/mhdztr/GoodAsNew/releases):
 
-- **Windows:** `GoodAsNew-portable-windows-x64.exe` (zero-install USB portable), `GoodAsNew_1.2.0_x64-setup.exe`, or `goodasnew-cli-windows-x64.exe`
-- **macOS:** `GoodAsNew_1.2.0_universal.dmg` (Apple Silicon + Intel) or `goodasnew-cli-macos-universal.tar.gz`
-- **Linux:** `GoodAsNew_1.2.0_amd64.AppImage`, `.deb`, or `goodasnew-linux-x64.tar.gz`
-- **Multi-OS USB Kit:** `GoodAsNew-USB-Kit-v1.2.0.zip` (all 3 operating systems + `reports/` + `START_HERE.txt` in one archive)
+- **Windows:** `GoodAsNew-portable-windows-x64.exe` (zero-install USB portable), `GoodAsNew_1.3.0_x64-setup.exe`, or `goodasnew-cli-windows-x64.exe`
+- **macOS:** `GoodAsNew_1.3.0_universal.dmg` (Apple Silicon + Intel) or `goodasnew-cli-macos-universal.tar.gz`
+- **Linux:** `GoodAsNew_1.3.0_amd64.AppImage`, `.deb`, or `goodasnew-linux-x64.tar.gz`
+- **Multi-OS USB Kit:** `GoodAsNew-USB-Kit-v1.3.0.zip` (all 3 operating systems + `reports/` + `START_HERE.txt` in one archive)
 
 All release artifacts ship with verified `SHA256SUMS.txt`. Package manifests for Scoop, Winget, Homebrew, and Arch AUR live in [`packaging/`](packaging/).
 

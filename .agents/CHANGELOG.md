@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Con
 
 ## [Unreleased]
 
+---
+
+## [1.3.0] - 2026-12-25
+
 ### Fixed (2026-12-25 — Linux AppImage & WebKitGTK 2.54 Mic/Webcam Crash + Cross-Platform Clippy)
 - **WebKitGTK 2.54 `SIGABRT` Black-Screen Fix:** Diagnosed `WebKitWebProcess` `SIGABRT` inside `GStreamerCaptureDeviceManager` (`WTF::checkAuxiliaryProcessType` / `gst_object_ref_sink`) triggered by WebView `getUserMedia` on Linux. Added `prefer_native_media` in `apps/desktop/src-tauri/src/lib.rs` so Linux desktop routes microphone and webcam capture directly to our zero-crate native PipeWire/PulseAudio/ALSA and V4L2 backends (never calling WebKitGTK `getUserMedia`), removed the `webkit2gtk` permission hook, and hardened `GpuSanityTester.svelte` WebGL resource cleanup.
 - **Cross-Platform CI Lints:** Scoped Linux-only `tauri::Manager`, `Ordering`, `Duration`, and native-fallback helpers (`encode_base64`, `goertzel_tone_ratio`, `yuyv_to_bmp`) so `cargo clippy --workspace --all-targets -- -D warnings` passes cleanly on Windows and macOS CI runners as well as Linux.

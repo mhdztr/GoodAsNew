@@ -2,7 +2,7 @@
 
 > **Rule:** Every iteration MUST check this file at start, work against the active phase, and update checkboxes + blockers + `.agents/CHANGELOG.md` before finishing.
 
-**Active Phase:** `All Phases 0–14 Complete (Mic/Webcam AppImage Fix & Automated Meetup Suite Verified)`
+**Active Phase:** `All Phases 0–14 Complete (Released v1.3.0)`
 
 ---
 

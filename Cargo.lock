@@ -1114,7 +1114,7 @@ dependencies = [
 
 [[package]]
 name = "goodasnew-cli"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "goodasnew-core",
  "goodasnew-probe-linux",
@@ -1126,7 +1126,7 @@ dependencies = [
 
 [[package]]
 name = "goodasnew-core"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1136,7 +1136,7 @@ dependencies = [
 
 [[package]]
 name = "goodasnew-desktop"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "goodasnew-core",
  "goodasnew-probe-linux",
@@ -1151,7 +1151,7 @@ dependencies = [
 
 [[package]]
 name = "goodasnew-probe-linux"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "chrono",
  "goodasnew-core",
@@ -1160,7 +1160,7 @@ dependencies = [
 
 [[package]]
 name = "goodasnew-probe-macos"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "chrono",
  "goodasnew-core",
@@ -1171,7 +1171,7 @@ dependencies = [
 
 [[package]]
 name = "goodasnew-probe-windows"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "chrono",
  "goodasnew-core",
